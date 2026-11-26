@@ -424,7 +424,7 @@ class ExpenseViewModel(
     private val _receiptScanResult = MutableStateFlow<ReceiptScanResult?>(null)
     val receiptScanResult: StateFlow<ReceiptScanResult?> = _receiptScanResult.asStateFlow()
 
-    fun scanReceipt(recognizedText: String) {
+    fun scanReceipt(recognizedText: String?) {
         val result = scanReceiptUseCase(recognizedText)
         _receiptScanResult.value = result
     }

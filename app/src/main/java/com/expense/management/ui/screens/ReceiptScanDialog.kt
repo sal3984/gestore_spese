@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.expense.management.R
+import com.expense.management.domain.model.ReceiptScanOutcome
 import com.expense.management.domain.model.ReceiptScanResult
 
 @Composable
@@ -62,9 +63,15 @@ fun ReceiptScanDialog(
                         value = result.date,
                     )
                 }
-                if (result.amount == null && result.description == null && result.date == null) {
+                val emptyMessage = when (result.outcome) {
+                    ReceiptScanOutcome.RECOGNITION_FAILED -> R.string.scan_recognition_failed
+                    ReceiptScanOutcome.NO_TEXT -> R.string.scan_no_text
+                    ReceiptScanOutcome.NO_DATA -> R.string.scan_no_data
+                    ReceiptScanOutcome.FOUND -> null
+                }
+                emptyMessage?.let {
                     Text(
-                        stringResource(R.string.scan_no_data),
+                        stringResource(it),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -73,7 +80,7 @@ fun ReceiptScanDialog(
         confirmButton = {
             Button(
                 onClick = onApply,
-                enabled = result.amount != null || result.description != null || result.date != null,
+                enabled = result.outcome == ReceiptScanOutcome.FOUND,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,

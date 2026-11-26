@@ -13,7 +13,9 @@ class ScanReceiptUseCase {
     private val dateRegex = Regex("""(\d{1,2})[/\-](\d{1,2})[/\-](\d{2,4})""")
     private val yearFirstDateRegex = Regex("""(\d{4})[/\-](\d{1,2})[/\-](\d{1,2})""")
 
-    operator fun invoke(rawText: String): ReceiptScanResult {
+    /** [rawText] null: il riconoscimento del testo e' fallito prima di produrre un risultato. */
+    operator fun invoke(rawText: String?): ReceiptScanResult {
+        if (rawText == null) return ReceiptScanResult(recognitionFailed = true)
         if (rawText.isBlank()) return ReceiptScanResult(rawText = rawText)
 
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotBlank() }

@@ -367,6 +367,8 @@
     <string name="scan_result_title">Risultato Ricevuta</string>
     <string name="merchant_label">Esercizio</string>
     <string name="scan_no_data">Nessun dato estratto dalla ricevuta</string>
+    <string name="scan_recognition_failed">Impossibile leggere l\'immagine. La scansione richiede Google Play Services aggiornati: riprova tra poco.</string>
+    <string name="scan_no_text">Nessun testo trovato nell\'immagine.</string>
     <string name="apply">Applica</string>
     <string name="discard">Scarta</string>
     <string name="pay_installment">Paga Rata</string>

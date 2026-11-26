@@ -366,6 +366,8 @@
     <string name="scan_result_title">Receipt Result</string>
     <string name="merchant_label">Merchant</string>
     <string name="scan_no_data">No data extracted from receipt</string>
+    <string name="scan_recognition_failed">Could not read the image. Scanning needs up-to-date Google Play services: try again in a moment.</string>
+    <string name="scan_no_text">No text found in the image.</string>
     <string name="apply">Apply</string>
     <string name="discard">Discard</string>
     <string name="pay_installment">Pay Installment</string>

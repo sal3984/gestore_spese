@@ -615,7 +615,8 @@ fun AppNavHost(
     }
 }
 
-private suspend fun recognizeText(context: android.content.Context, uri: Uri): String = withContext(Dispatchers.IO) {
+/** Testo riconosciuto nell'immagine, o null se il riconoscimento non riesce (immagine illeggibile, OCR non disponibile). */
+private suspend fun recognizeText(context: android.content.Context, uri: Uri): String? = withContext(Dispatchers.IO) {
     try {
         val bitmap = BitmapFactory.decodeStream(context.contentResolver.openInputStream(uri))
         val image = InputImage.fromBitmap(bitmap, 0)
@@ -623,6 +624,6 @@ private suspend fun recognizeText(context: android.content.Context, uri: Uri): S
         val result = Tasks.await(recognizer.process(image))
         result.text
     } catch (_: Exception) {
-        ""
+        null
     }
 }
