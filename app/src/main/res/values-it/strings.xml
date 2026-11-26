@@ -7,10 +7,8 @@
     <string name="dashboard_account_balance_desc">Saldo del conto corrente %1$s</string>
     <string name="dashboard_account_balance_hidden_desc">Saldo del conto corrente nascosto</string>
     <string name="dashboard_month_transactions">Movimenti del mese</string>
-    <string name="balance">Saldo</string>
     <string name="income">Entrate</string>
     <string name="expenses">Uscite</string>
-    <string name="credit_card_limit_label">Plafond Carta di Credito</string>
     <string name="spent_label">Speso:</string>
     <string name="limit_label">Limite:</string>
     <string name="today">Oggi</string>
@@ -25,8 +23,6 @@
     <string name="revolving_remaining_label">Quota Rimanente:</string>
 
     <!-- Add Transaction -->
-    <string name="add_transaction">Aggiungi Movimento</string>
-    <string name="edit_transaction">Modifica Movimento</string>
     <string name="back">Indietro</string>
     <string name="delete">Elimina</string>
     <string name="save_transaction">Salva</string>
@@ -39,10 +35,6 @@
     <string name="main_currency_hint">Inserisci l\'importo nella valuta principale (%1$s) nel campo superiore.</string>
     <string name="set_original_currency">Imposta Valuta Originale (Estera)</string>
     <string name="description">Descrizione</string>
-    <string name="description_placeholder">Cena fuori, Stipendio Gennaio…</string>
-    <string name="category_label">Categoria:</string>
-    <string name="no_categories_error">Nessuna categoria disponibile. Riavvia l\'app.</string>
-    <string name="credit_card_payment">Pagamento con Carta di Credito</string>
     <string name="installment_payment">Pagamento Rateale</string>
     <string name="transaction_date">Data Transazione</string>
     <string name="select_date_desc">Seleziona Data</string>
@@ -65,24 +57,14 @@
     <string name="settings">Impostazioni</string>
     <string name="general">Generali</string>
     <string name="currency">Valuta</string>
-    <string name="displayed_symbol">Simbolo visualizzato: %1$s</string>
     <string name="date_format">Formato Data</string>
-    <string name="credit_card_settings">Carta di Credito</string>
-    <string name="max_limit">Plafond Max (%1$s)</string>
-    <string name="debit_delay">Ritardo Addebito</string>
-    <string name="immediate">Immediato</string>
-    <string name="months_delay">%1$d Mesi</string>
-    <string name="cc_delay_desc">Sposta l\'addebito delle spese CC al mese successivo.</string>
     <string name="security_usability">Sicurezza e privacy</string>
     <string name="hide_amounts">Oscura Importi per Privacy</string>
-    <string name="hide_amounts_desc">Sostituisce gli importi con asterischi nella Dashboard.</string>
     <string name="app_lock">Blocco App (PIN/Biometrica)</string>
     <string name="app_lock_desc">Abilita il blocco schermo all\'avvio dell\'app.</string>
-    <string name="management">Gestione</string>
     <string name="dashboard_widgets">Widget Dashboard</string>
     <string name="display_widgets_csv">Visualizzazione ed Esportazione CSV</string>
     <string name="display">Visualizzazione</string>
-    <string name="selected_widgets_count">%1$d di %2$d abilitati</string>
     <string name="widget_summary_cards">Carte Riepilogo</string>
     <string name="widget_credit_card_info">Info Carte di Credito</string>
     <string name="widget_amex_info">Info Carte Amex</string>
@@ -90,16 +72,10 @@
     <string name="widget_transaction_list">Lista Transazioni</string>
     <string name="data_management">Gestione Dati</string>
     <string name="export_csv">Esporta CSV</string>
-    <string name="export_csv_desc">Salva un report delle spese</string>
     <string name="backup_restore">Backup e Ripristino</string>
     <string name="backup">Backup</string>
     <string name="restore">Ripristina</string>
-    <string name="choose_currency_symbol">Scegli Simbolo Valuta</string>
-    <string name="choose_date_format">Scegli Formato Data</string>
-    <string name="csv_export_settings">Impostazioni Esportazione CSV</string>
     <string name="customize_csv_export">Personalizza Esportazione CSV</string>
-    <string name="selected_columns_count">%1$d di %2$d colonne selezionate</string>
-    <string name="select_columns_to_export">Seleziona colonne da esportare</string>
     <string name="save">Salva</string>
 
     <string name="filter_report_by_month">Filtra report per mese</string>
@@ -114,7 +90,6 @@
     <!-- Report -->
     <string name="report_year">Report %1$d</string>
     <string name="total_savings">Risparmio Totale</string>
-    <string name="balance_12_months">Bilancio anno Corrente</string>
     <string name="category_detail_current_month">Dettaglio Categorie (%1$s)</string>
 
     <!-- Categories Screen -->
@@ -125,12 +100,7 @@
     <string name="income_tab">ENTRATE</string>
     <string name="no_custom_categories">Nessuna categoria personalizzata</string>
     <string name="new_expense_dialog">Nuova Categoria</string>
-    <string name="new_income_dialog">Nuova Categoria</string>
     <string name="category_name_label">Nome Categoria</string>
-    <string name="choose_icon_label">Scegli un\'icona:</string>
-    <string name="preview_label">Anteprima: </string>
-    <string name="save_button">SALVA</string>
-    <string name="category_name_placeholder">Nome…</string>
 
     <!-- Default Categories -->
     <string name="cat_food">Cibo</string>
@@ -151,19 +121,11 @@
     <string name="error_category_already_exists">Categoria già presente</string>
 
     <string name="unlock">Sblocca</string>
-    <string name="exit">Esci</string>
-    <string name="credit_card_mode">Modalità Carta di Credito</string>
-    <string name="single_balance">Saldo Unico</string>
     <string name="no_payment_methods_available">Nessun metodo di pagamento disponibile. Aggiungine uno nelle Impostazioni.</string>
     <string name="installment_plan">Rateale</string>
-    <string name="manual">Manuale</string>
-    <string name="setting_credit_card_message_1">Tutte le spese con carta saranno impostate automaticamente a Saldo Unico</string>
-    <string name="setting_credit_card_message_2">Tutte le spese con carta saranno impostate automaticamente come Rateali (potrai comunque modificarle)</string>
-    <string name="setting_credit_card_message_3">Potrai scegliere volta per volta se pagare a Saldo o a Rate</string>
     <string name="installment">Rata</string>
 
     <string name="payment_options">Opzioni Pagamento</string>
-    <string name="mode_locked_by_settings">Modalità bloccata dalle impostazioni.</string>
     <string name="number_of_installments">Numero Rate: %1$d</string>
     <string name="apply_cc_delay">Applica ritardo carta di credito</string>
     <string name="cc_delay_installment_message_on">Le rate appariranno nel mese di addebito (mese succ.)</string>
@@ -213,36 +175,23 @@
 
     <!-- Theme -->
     <string name="theme">Tema</string>
-    <string name="choose_theme">Scegli tema</string>
     <string name="theme_system">Predefinito sistema</string>
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>
     <string name="app_style">Stile App</string>
-    <string name="choose_app_style">Scegli Stile App</string>
     <string name="style_material_you">Material You</string>
     <string name="style_nordic">Minimalista Moderno</string>
     <string name="style_cyberpunk">Cyberpunk</string>
     <string name="style_corporate">Aziendale</string>
 
     <!-- Donations -->
-    <string name="support_us">Supportaci</string>
-    <string name="donate">Fai una donazione</string>
-    <string name="donate_desc">Aiuta a mantenere l\'app gratuita e senza pubblicità</string>
-    <string name="donation_dialog_title">Scegli un importo</string>
-    <string name="donation_coffee">Un caffè ☕</string>
-    <string name="donation_pizza">Una pizza 🍕</string>
-    <string name="donation_supporter">Grande Sostenitore ❤️</string>
-    <string name="thank_you_for_support">Grazie per il tuo supporto!</string>
 
-    <string name="insert_emoji">Inserisci il nome e scegli un\'icona o un \'emoji.</string>
     <string name="edit_category">Aggiorna Categoria</string>
-    <string name="suggest">Suggerite:</string>
     <string name="collapse">Comprimi</string>
     <string name="expand">Espandi</string>
     <string name="emoji_button">Emoji</string>
     <string name="photo_button">Foto</string>
     <string name="error_msg_name">Il nome è obbligatorio</string>
-    <string name="error_msg_icon">L\'icona è obbligatoria</string>
 
     <string name="transactions_for_category">Transazioni per %s</string>
     <string name="no_transactions_for_category">Nessuna transazione registrata per la categoria
@@ -250,7 +199,6 @@
     </string>
     <string name="no_description">Nessuna descrizione</string>
 
-    <string name="cannot_change_currency">Impossibile cambiare la valuta base</string>
     <string name="currency_change_warning">La valuta base non può essere modificata se sono presenti transazioni. Per registrare transazioni in altre valute, utilizza i campi \'Importo Originale\' e \'Valuta Originale\', che verranno convertiti nella valuta base.</string>
     <string name="ok">OK</string>
 
@@ -262,7 +210,6 @@
     <string name="last_update">Ultimo aggiornamento: %1$s</string>
     <string name="no_rates_downloaded">Nessun dato scaricato</string>
     <string name="currency_rates_info_title">Tassi di cambio giornalieri (BCE)</string>
-    <string name="currency_rates_info_message">Vengono scaricati automaticamente i tassi di cambio giornalieri ufficiali dalla Banca Centrale Europea (BCE) per eseguire conversioni di valuta.\n\nLa data di aggiornamento indica l\'ultimo download dei tassi sul dispositivo.\n\nPer aggiornare, connettiti a Internet e prova una conversione.</string>
 
     <string name="force_update">Aggiorna Tassi</string>
     <string name="available_rates_against_eur">Tassi Disponibili (vs EUR)</string>
@@ -270,28 +217,20 @@
     <string name="close">Chiudi</string>
 
     <!-- Credit Card management -->
-    <string name="no_cards_configured">Nessuna carta di credito configurata.</string>
-    <string name="add_card">Aggiungi Carta</string>
-    <string name="edit_card">Modifica Carta</string>
     <string name="card_name">Nome Carta</string>
     <string name="card_limit">Plafond</string>
     <string name="card_type_label">Tipo di Carta</string>
     <string name="closing_day">Giorno Chiusura</string>
     <string name="payment_day">Giorno Addebito</string>
     <string name="card_day_error">Inserisci un giorno da 1 a 31</string>
-    <string name="delete_card_title">Elimina Carta</string>
-    <string name="delete_card_message">Sei sicuro di voler eliminare la carta \"%1$s\"?</string>
     <string name="select_credit_card">Seleziona Carta di Credito</string>
 
     <!-- Recurrence -->
     <string name="recurrence_label">Pagamento ricorrente</string>
-    <string name="recurrence_none">Nessuna</string>
     <string name="recurrence_daily">Giornaliera</string>
     <string name="recurrence_weekly">Settimanale</string>
     <string name="recurrence_monthly">Mensile</string>
     <string name="recurrence_yearly">Annuale</string>
-    <string name="recurrence_end_date">Data di fine</string>
-    <string name="recurrence_end_date_hint">Scegli fino a quando ripetere il movimento.</string>
     <string name="recurrence_occurrences">Numero di ripetizioni: %1$d</string>
     <string name="recurrence_occurrences_hint">Quante volte vuoi ripetere questo movimento?</string>
     <string name="delete_recurrence_message">Questo movimento è ricorrente. L\'eliminazione rimuoverà tutte le occorrenze future del gruppo. Continuare?</string>
@@ -306,13 +245,11 @@
     <string name="show_all_categories">Mostra tutte le categorie</string>
     <string name="payment_method_label">Metodo di pagamento</string>
     <string name="use_credit_card_label">Usa Carta di Credito</string>
-    <string name="image">Imm.</string>
     <string name="clear">Cancella</string>
     <string name="app_blocked">App Bloccata</string>
     <string name="authenticate_to_access">Autenticati per accedere ai tuoi dati</string>
     <string name="dashboard">Dashboard</string>
     <string name="report">Report</string>
-    <string name="menu">Menu</string>
     <string name="new_transaction">Nuova Transazione</string>
     <string name="no_credit_card_selected">Nessuna carta selezionata. Crea o seleziona una carta di credito.</string>
     <string name="remove_image">Rimuovi immagine</string>
@@ -321,7 +258,6 @@
     <string name="retry">Riprova</string>
     <string name="payment_methods">Metodi di Pagamento</string>
     <string name="add_payment_method">Aggiungi Metodo di Pagamento</string>
-    <string name="credit_cards">Carte di Credito</string>
     <string name="no_payment_methods">Nessun metodo di pagamento configurato</string>
     <string name="payment_method_name">Nome Metodo di Pagamento</string>
     <string name="provider">Fornitore</string>
@@ -337,7 +273,6 @@
     <string name="currency_selected">Valuta selezionata</string>
     <string name="select_recurrence">Seleziona ricorrenza</string>
     <string name="select_payment_method">Seleziona metodo di pagamento</string>
-    <string name="select_image">Seleziona immagine</string>
     <string name="effective_date">Data effettiva</string>
     <string name="more">Altro</string>
     <string name="error">Errore</string>
@@ -361,7 +296,6 @@
     <string name="bnpl_cycle_days">Giorni Ciclo BNPL</string>
     <string name="edit">Modifica</string>
     <string name="details_label">Dettagli</string>
-    <string name="options_label">Opzioni</string>
     <string name="scan_receipt_camera">Scansiona con fotocamera</string>
     <string name="scan_receipt_gallery">Scansiona da galleria</string>
     <string name="scan_result_title">Risultato Ricevuta</string>
@@ -373,14 +307,12 @@
     <string name="discard">Scarta</string>
     <string name="pay_installment">Paga Rata</string>
     <string name="setup_installment_plan">Imposta piano rateale</string>
-    <string name="edit_installment_plan">Modifica piano</string>
     <string name="top_up_method">Ricarica altro metodo</string>
     <string name="top_up_method_hint">Usa questa carta per trasferire fondi a Revolut o altri metodi ricaricabili</string>
     <string name="select_destination">Seleziona destinazione…</string>
     <string name="destination_method">Destinazione</string>
     <string name="none_cash">Nessuno (Contanti)</string>
     <string name="debit_account">Conto di addebito</string>
-    <string name="select_debit_account">Seleziona conto di addebito</string>
     <string name="provider_cash">Contante</string>
     <string name="provider_credit_card_saldo">Carta di Credito (Saldo)</string>
     <string name="provider_credit_card_revolving">Carta di Credito (Revolving)</string>
@@ -399,18 +331,9 @@
     <string name="amex_create_statement">Crea estratto conto</string>
     <string name="amex_view_details">Vedi dettaglio</string>
     <string name="amex_pay">Paga</string>
-    <string name="amex_close_statement">Chiudi conto</string>
-    <string name="amex_payment_mode">Modalità pagamento</string>
-    <string name="amex_mode_saldo">Saldo completo</string>
-    <string name="amex_mode_minimum">Pagamento minimo</string>
-    <string name="amex_mode_fixed">Importo fisso</string>
-    <string name="amex_mode_pagoflex_only">Solo PagoFlex</string>
-    <string name="amex_mode_saldo_short">Saldo</string>
-    <string name="amex_mode_minimum_short">Minimo</string>
     <string name="amex_pay_statement">Paga estratto conto</string>
     <string name="amex_amount_to_pay">Importo da pagare: %1$s</string>
     <string name="amex_amount_hint_total">Importo (lascia vuoto per il totale)</string>
-    <string name="amex_amount_label">Importo</string>
     <string name="amex_confirm">Conferma</string>
     <string name="amex_total_expenses">Totale spese: %1$s</string>
     <string name="amex_pagoflex_summary">PagoFlex: %1$d rate x %2$s</string>
@@ -421,7 +344,6 @@
     <string name="amex_due_payment">Pagamento in scadenza: %1$s</string>
     <string name="amex_autopay">Pagamento automatico Amex</string>
     <string name="amex_installment_outflow">Uscite conto corrente Amex</string>
-    <string name="amex_month_total">Totale mese: %1$s</string>
     <string name="amex_installment_label">Rata %1$d/%2$d</string>
     <string name="amex_edit_plan">Modifica piano rateale</string>
     <string name="amex_setup_plan_title">Imposta piano rateale Amex</string>
@@ -437,10 +359,7 @@
     <string name="amex_page_indicator">Pagina %1$d di %2$d</string>
     <string name="amex_paid">pagata</string>
     <string name="amex_pending">in attesa</string>
-    <string name="amex_tap_to_edit">tocca per modificare</string>
     <string name="amex_amount_hidden">%1$s *****</string>
-    <string name="amex_all_installments">Tutte le rate</string>
-    <string name="amex_next_installments">Prossime rate</string>
     <string name="card_statement_title">Estratto carta</string>
     <string name="card_statement_cycle_days">Chiude il %1$d, addebito il %2$d</string>
     <string name="card_statement_limit_used">Plafond usato</string>
