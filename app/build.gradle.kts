@@ -145,6 +145,9 @@ dependencies {
     testImplementation(libs.androidx.junit)
     // Test dei ViewModel: Dispatchers.Main sostituibile
     testImplementation(libs.kotlinx.coroutines.test)
+    // Test UI Compose su Robolectric: girano con i unit test e in CI, senza emulatore
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
