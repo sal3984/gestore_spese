@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Livello monocromatico per le icone a tema (Android 13+): il sistema usa solo la trasparenza e lo
+    colora lui. Anello della moneta e le due frecce, stessa geometria di ic_launcher_foreground.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,24a30,30 0,1 1,0 60a30,30 0,1 1,0 -60zM54,28.5a25.5,25.5 0,1 0,0 51a25.5,25.5 0,1 0,0 -51z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M46,41L54,50.5H49.5V66.5H42.5V50.5H38Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M62,67L70,57.5H65.5V41.5H58.5V57.5H54Z" />
+</vector>
