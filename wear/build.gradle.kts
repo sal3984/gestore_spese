@@ -8,7 +8,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.expense.management"
+        // Deve coincidere con l'app del telefono: il Data Layer collega solo app con stesso id e firma
+        applicationId = "io.github.sal3984.gestorespese"
         minSdk = 26
         targetSdk = 36
         versionCode = project.findProperty("VERSION_CODE")?.toString()?.toIntOrNull() ?: 1

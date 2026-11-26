@@ -39,7 +39,8 @@ screenshot e chiede di nuovo lo sblocco dopo un minuto fuori dall'app.
 
 ### Permessi
 - **Internet**: tassi di cambio della BCE e servizi di Google Play per il riconoscimento del testo.
-- **Fotocamera**: solo quando scegli di fotografare uno scontrino.
+- **Fotocamera**: nessun permesso. La foto dello scontrino la scatta l'app Fotocamera del telefono quando lo
+  chiedi, e l'app riceve solo l'immagine.
 - **Biometria**: solo se attivi il blocco dell'app.
 - **File**: l'app legge e scrive solo i file che scegli tu nel selettore di Android.
 
@@ -95,7 +96,8 @@ asks to unlock again after one minute away.
 
 ### Permissions
 - **Internet**: ECB exchange rates and Google Play services for text recognition.
-- **Camera**: only when you choose to photograph a receipt.
+- **Camera**: no permission. The receipt photo is taken by the phone's Camera app when you ask, and the app
+  only receives the image.
 - **Biometrics**: only if you turn on the app lock.
 - **Files**: the app reads and writes only the files you pick in the Android file picker.
 
