@@ -1,5 +1,6 @@
 package com.expense.management.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,6 +92,8 @@ fun settingsScreen(
     onDefaultPaymentMethodChange: (String) -> Unit,
 ) {
     var selectedSection by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
+    // Indietro da una sezione torna alla lista delle impostazioni, come la freccia in alto
+    BackHandler(enabled = selectedSection != null) { selectedSection = null }
 
     if (selectedSection == null) {
         SettingsList(

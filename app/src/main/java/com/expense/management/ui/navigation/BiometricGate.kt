@@ -1,5 +1,7 @@
 package com.expense.management.ui.navigation
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +53,10 @@ fun BiometricGate(
             content()
         }
         if (!isAuthenticated) {
+            // Composto dopo il contenuto, ha la precedenza: da bloccata "indietro" lascia l'app invece di
+            // navigare tra le schermate nascoste sotto
+            val activity = LocalActivity.current
+            BackHandler { activity?.moveTaskToBack(true) }
             // Surface non cliccabile: copre tutto e non lascia passare i tocchi al contenuto sotto
             Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 Column(
