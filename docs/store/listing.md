@@ -115,3 +115,13 @@ Expense Manager is free and has no ads.
 - EN Title: 28/30
 - EN Short description: 68/80
 - EN Full description: 1976/4000
+
+## Immagini della scheda
+- **Icona** 512x512: `docs/store/icon/play-store-icon-512.png` (sorgente `icon.svg`).
+- **Immagine in evidenza** 1024x500: `docs/store/feature/feature_it.png`, `feature_en.png` (sorgenti `.svg`).
+- **Screenshot telefono** 1344x2688 (2:1, il massimo che Play accetta), in `docs/store/screenshots/it/` e `en/`:
+  1 dashboard, 2 estratto carta, 3 inserimento, 4 report.
+- I dati negli screenshot sono inventati: `docs/store/screenshots/make_demo_backup.py` genera i backup
+  `demo_it.json` / `demo_en.json`. Per rifarli: ripristinare il backup nell'app (Impostazioni > Gestione dati),
+  riavviarla (le categorie predefinite si creano nella lingua dell'app), scattare con
+  `adb exec-out screencap -p` e ritagliare al centro a 1344x2688 con `sips -c 2688 1344`.

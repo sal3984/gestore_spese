@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Immagine in evidenza Play (1024x500): moneta dell'icona a sinistra, nome e slogan a destra.
+     Tela quadrata per il rendering con qlmanage: il disegno sta nella striscia centrale
+     (y 262-762), ritagliata a 1024x500 con sips (che ritaglia al centro). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4F9FE"/>
+      <stop offset="1" stop-color="#A8CEF0"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0,262)">
+    <rect width="1024" height="500" fill="url(#bg)"/>
+    <g transform="translate(101,151) scale(3.3) translate(-24,-24)">
+      <circle cx="54" cy="54" r="30" fill="#F7BE4F"/>
+      <circle cx="54" cy="54" r="25.5" fill="#E39B2F"/>
+      <circle cx="54" cy="54" r="22.5" fill="#F9C55C"/>
+      <path fill="#5DB84A" d="M46,41L54,50.5H49.5V66.5H42.5V50.5H38Z"/>
+      <path fill="#E5483E" d="M62,67L70,57.5H65.5V41.5H58.5V57.5H54Z"/>
+    </g>
+    <text x="365" y="232" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="72" font-weight="700" fill="#16324F">Expense Manager</text>
+    <text x="368" y="298" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="32" fill="#2C4A6B">Expenses, income and credit cards.</text>
+    <text x="368" y="342" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="32" fill="#2C4A6B">All on your phone, no account.</text>
+  </g>
+</svg>
