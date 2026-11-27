@@ -4,16 +4,16 @@ import com.expense.management.data.BillingCycleEntity
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
+import com.expense.management.domain.model.ActiveCreditCard
 import com.expense.management.domain.model.CardCycleRules
-import com.expense.management.domain.model.CreditCardType
 import java.time.LocalDate
 
 /**
  * Collega un acquisto al ciclo di fatturazione della sua carta, creando il ciclo se manca, e ne
  * porta l'effectiveDate alla data di addebito del ciclo: la spesa cade nel mese in cui il conto
  * paga il ciclo, anche per le rate salvate senza ritardo carta.
- * Stesse regole del backfill della migration 23->24: spese e rimborsi lato carta su carte a SALDO
- * con giorni configurati, ciclo ricalcolato dalla data d'acquisto. Ogni altra transazione
+ * Stesse regole dei backfill delle migration 23->24 e 24->25: spese e rimborsi lato carta su carte a SALDO
+ * e Amex con giorni configurati, ciclo ricalcolato dalla data d'acquisto. Ogni altra transazione
  * esce senza ciclo, anche se ne aveva uno (es. spesa spostata su un'altra carta).
  */
 class AssignBillingCycleUseCase(
@@ -48,7 +48,7 @@ class AssignBillingCycleUseCase(
         val card = listOfNotNull(transaction.paymentMethodId, transaction.creditCardId)
             .firstNotNullOfOrNull { repository.getCreditCardDetail(it) }
             ?: return null
-        if (card.cardType != CreditCardType.SALDO.name) return null
+        if (ActiveCreditCard.CYCLE_CARD_TYPES.none { it.name == card.cardType }) return null
         val rules = CardCycleRules.fromCardDays(card.closingDay, card.paymentDay) ?: return null
         val purchaseDate = runCatching { LocalDate.parse(transaction.date) }.getOrNull() ?: return null
         return BillingCycleEntity.forPurchase(card.paymentMethodId, calculateCycle.execute(purchaseDate, rules), today())

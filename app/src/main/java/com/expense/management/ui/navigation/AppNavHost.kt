@@ -597,9 +597,8 @@ fun AppNavHost(
                     onSaveInstallment = { transaction ->
                         creditCardViewModel.saveTransactionWithInstallmentPlan(transaction)
                     },
-                    onCreatePagoFlexPlan = { paymentMethodId, transactionId, totalAmount, installmentCount, startDate ->
-                        val currentMonth = java.time.YearMonth.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM"))
-                        amexViewModel.onAction(AmexUiAction.AddPagoFlex(paymentMethodId, currentMonth, transactionId, totalAmount, installmentCount, startDate))
+                    onCreatePagoFlexPlan = { purchase, installmentCount, startDate ->
+                        amexViewModel.onAction(AmexUiAction.AddPagoFlex(purchase, installmentCount, startDate))
                     },
                 )
             }

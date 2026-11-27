@@ -106,7 +106,8 @@ fun AddCreditCardTransactionScreen(
     onClearReceiptScanResult: () -> Unit = {},
     onCreateInstallmentPlan: (paymentMethodId: String, totalAmount: Double, installmentCount: Int, installmentAmount: Double, startDate: String) -> Unit = { _, _, _, _, _ -> },
     onSaveInstallment: (transaction: TransactionEntity) -> Unit = {},
-    onCreatePagoFlexPlan: (paymentMethodId: String, transactionId: String, totalAmount: Double, installmentCount: Int, startDate: String) -> Unit = { _, _, _, _, _ -> },
+    // Salva l'acquisto e crea il piano insieme: l'acquisto non va passato anche a onSave
+    onCreatePagoFlexPlan: (purchase: TransactionEntity, installmentCount: Int, startDate: String) -> Unit = { _, _, _ -> },
 ) {
     val displayFormatter = remember(dateFormat) { DateTimeFormatter.ofPattern(dateFormat) }
     val locale = ComposeLocale.current.platformLocale
@@ -221,15 +222,14 @@ fun AddCreditCardTransactionScreen(
                     onCreateInstallmentPlan(selectedCard.id, totalAmount, uiState.installmentsCount, installmentAmount, isoStartDate)
                 } else if (isAmexCard && uiState.isPagoFlex) {
                     val firstTx = result.transactions.first()
-                    val totalAmount = uiState.amountText.replace(',', '.').toDoubleOrNull() ?: 0.0
                     val isoStartDate = try {
                         LocalDate.parse(uiState.installmentStartDateStr, displayFormatter)
                             .format(DateTimeFormatter.ISO_LOCAL_DATE)
                     } catch (_: Exception) {
                         LocalDate.now().plusMonths(1).format(DateTimeFormatter.ISO_LOCAL_DATE)
                     }
-                    result.transactions.forEach { onSave(it) }
-                    onCreatePagoFlexPlan(selectedCard.id, firstTx.id, totalAmount, uiState.pagoFlexInstallments, isoStartDate)
+                    result.transactions.drop(1).forEach { onSave(it) }
+                    onCreatePagoFlexPlan(firstTx, uiState.pagoFlexInstallments, isoStartDate)
                 } else {
                     result.transactions.forEach { onSave(it) }
                 }

@@ -27,6 +27,7 @@ import com.expense.management.domain.usecase.AutoPayAmexStatementsUseCase
 import com.expense.management.domain.usecase.CalculateAmexDashboardProjectionsUseCase
 import com.expense.management.domain.usecase.CalculateAmexStatementUseCase
 import com.expense.management.domain.usecase.CreateAmexInstallmentPlanUseCase
+import com.expense.management.domain.usecase.CreatePagoFlexPurchaseUseCase
 import com.expense.management.domain.usecase.GetAmexHubDataUseCase
 import com.expense.management.domain.usecase.MaterializeDueAmexInstallmentsUseCase
 import com.expense.management.domain.usecase.PayAmexStatementUseCase
@@ -50,11 +51,10 @@ sealed interface AmexUiAction {
     data class SetPaymentMode(val statementId: String, val mode: AmexPaymentMode, val amount: Double = 0.0) : AmexUiAction
     data class ToggleAutoPay(val enabled: Boolean) : AmexUiAction
     data class CreateStatement(val paymentMethodId: String, val month: String, val closingDate: String, val paymentDueDate: String) : AmexUiAction
+
+    /** Acquisto Amex messo su PagoFlex: salva l'acquisto e crea il piano sul suo ciclo. */
     data class AddPagoFlex(
-        val paymentMethodId: String,
-        val statementMonth: String,
-        val transactionId: String,
-        val amount: Double,
+        val purchase: TransactionEntity,
         val installmentCount: Int,
         val startDate: String,
     ) : AmexUiAction
@@ -92,6 +92,7 @@ class AmexViewModel(
     private val labels: TransactionLabels = TransactionLabels.Default,
     private val getHubDataUseCase: GetAmexHubDataUseCase = GetAmexHubDataUseCase(),
     private val materializeDueInstallments: MaterializeDueAmexInstallmentsUseCase = MaterializeDueAmexInstallmentsUseCase(repository, labels),
+    private val createPagoFlexPurchase: CreatePagoFlexPurchaseUseCase = CreatePagoFlexPurchaseUseCase(repository),
 ) : ViewModel() {
 
     companion object {
@@ -216,7 +217,7 @@ class AmexViewModel(
             is AmexUiAction.SetPaymentMode -> setAmexPaymentMode(action.statementId, action.mode, action.amount)
             is AmexUiAction.ToggleAutoPay -> toggleAmexAutoPay(action.enabled)
             is AmexUiAction.CreateStatement -> createAmexStatement(action.paymentMethodId, action.month, action.closingDate, action.paymentDueDate)
-            is AmexUiAction.AddPagoFlex -> addPagoFlexToAmexStatement(action.paymentMethodId, action.statementMonth, action.transactionId, action.amount, action.installmentCount, action.startDate)
+            is AmexUiAction.AddPagoFlex -> addPagoFlexPurchase(action.purchase, action.installmentCount, action.startDate)
             is AmexUiAction.CreateInstallmentPlan -> createAmexInstallmentPlan(action.statementId, action.transactionId, action.totalAmount, action.startDate, action.strategy)
             is AmexUiAction.RecalculateInstallmentPlan -> recalculateAmexInstallmentPlan(action.planId, action.strategy, action.currentStatementPaymentDueDate)
             is AmexUiAction.MarkScheduledPaymentPaid -> payAmexScheduledPayment(action.paymentId, action.amount)
@@ -290,36 +291,9 @@ class AmexViewModel(
         }
     }
 
-    fun addPagoFlexToAmexStatement(
-        paymentMethodId: String,
-        statementMonth: String,
-        transactionId: String,
-        amount: Double,
-        installmentCount: Int,
-        startDate: String,
-    ) {
+    fun addPagoFlexPurchase(purchase: TransactionEntity, installmentCount: Int, startDate: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val today = java.time.LocalDate.now()
-            val statement = repository.getAmexStatementByMonth(paymentMethodId, statementMonth)
-                ?: AmexStatementEntity(
-                    id = BillingCycleEntity.idFor(paymentMethodId, statementMonth),
-                    paymentMethodId = paymentMethodId,
-                    statementMonth = statementMonth,
-                    closingDate = today.withDayOfMonth(today.lengthOfMonth()).format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE),
-                    paymentDueDate = today.plusDays(15).format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE),
-                    paymentMode = AmexPaymentMode.SALDO.name,
-                ).also { repository.insertAmexStatement(it) }
-            val strategy = AmexInstallmentStrategy.FixedDuration(installmentCount)
-            val (plan, payments) = CreateAmexInstallmentPlanUseCase().execute(
-                planId = java.util.UUID.randomUUID().toString(),
-                statementId = statement.id,
-                transactionId = transactionId,
-                totalAmount = amount,
-                startDate = startDate,
-                strategy = strategy,
-            )
-            repository.insertAmexPagoFlexPlan(plan)
-            repository.insertAmexScheduledPayments(payments)
+            createPagoFlexPurchase(purchase, installmentCount, startDate)
         }
     }
 

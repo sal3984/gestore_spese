@@ -14,8 +14,10 @@ class ActiveCreditCardTest {
         "SALDO, 30, 0, false",
         "REVOLVING, 30, 15, false",
         "INSTALLMENT, 30, 15, false",
+        "AMEX_HYBRID, 25, 10, true",
+        "AMEX_HYBRID, 0, 0, false",
     )
-    fun `solo la carta a saldo con giorni validi passa dal ciclo`(
+    fun `solo le carte a saldo e Amex con giorni validi passano dal ciclo`(
         type: CreditCardType,
         closingDay: Int,
         paymentDay: Int,

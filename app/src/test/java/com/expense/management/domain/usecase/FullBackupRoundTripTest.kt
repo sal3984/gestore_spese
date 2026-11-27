@@ -165,20 +165,21 @@ class FullBackupRoundTripTest {
                 settlementTransactionId = "settle", carriedForward = 10.0,
             ),
         )
-        repository.insertAllTransactions(
-            listOf(
-                tx("buy", "2025-05-10", 100.0, card = "visa1").copy(billingCycleId = "visa1:2025-05", effectiveDate = "2025-06-15"),
-                tx("settle", "2025-06-15", 100.0, card = "bank1", isCreditCard = false).copy(categoryId = "credit_card_payment", sourceRef = "cycle:visa1:2025-05:settlement"),
-                tx("amexBuy", "2025-05-12", 600.0, card = "amex1"),
-            ),
-        )
-
+        // Estratto Amex (ciclo dalla v25) prima delle transazioni: l'acquisto Amex sta nel suo ciclo
         repository.insertAmexStatement(
             AmexStatementEntity(
                 id = "amex1:2025-05", paymentMethodId = "amex1", statementMonth = "2025-05", totalExpenses = 600.0, totalPagoflex = 600.0,
                 paymentMode = "PAGOFLEX", paymentAmount = 0.0, closingDate = "2025-05-25", paymentDueDate = "2025-06-10", isClosed = true,
             ),
         )
+        repository.insertAllTransactions(
+            listOf(
+                tx("buy", "2025-05-10", 100.0, card = "visa1").copy(billingCycleId = "visa1:2025-05", effectiveDate = "2025-06-15"),
+                tx("settle", "2025-06-15", 100.0, card = "bank1", isCreditCard = false).copy(categoryId = "credit_card_payment", sourceRef = "cycle:visa1:2025-05:settlement"),
+                tx("amexBuy", "2025-05-12", 600.0, card = "amex1").copy(billingCycleId = "amex1:2025-05", effectiveDate = "2025-06-10"),
+            ),
+        )
+
         repository.insertAmexPagoFlexPlan(
             AmexPagoFlexPlanEntity(
                 id = "pf1", statementId = "amex1:2025-05", transactionId = "amexBuy", totalAmount = 600.0, installmentCount = 6,
