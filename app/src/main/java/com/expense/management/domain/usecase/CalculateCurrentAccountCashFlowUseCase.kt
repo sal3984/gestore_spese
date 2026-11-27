@@ -1,6 +1,5 @@
 package com.expense.management.domain.usecase
 
-import com.expense.management.data.AmexPagoFlexScheduledPaymentEntity
 import com.expense.management.data.InstallmentScheduledPaymentEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
@@ -8,11 +7,14 @@ import com.expense.management.domain.model.CurrentAccountCashFlow
 import java.time.LocalDate
 import java.time.YearMonth
 
+/**
+ * Entrate e uscite del conto corrente nel mese. Le rate PagoFlex non sono uscite a parte: escono dal conto
+ * dentro l'addebito unico del ciclo Amex, che e' una transazione come le altre.
+ */
 class CalculateCurrentAccountCashFlowUseCase {
 
     fun execute(
         transactions: List<TransactionEntity>,
-        amexScheduledPayments: List<AmexPagoFlexScheduledPaymentEntity>,
         genericScheduledPayments: List<InstallmentScheduledPaymentEntity>,
         targetMonth: YearMonth,
     ): CurrentAccountCashFlow {
@@ -24,15 +26,12 @@ class CalculateCurrentAccountCashFlowUseCase {
             .filter { it.type == TransactionType.EXPENSE && !it.isCreditCard }
             .filter { it.effectiveDate.inMonth(targetMonth) }
             .sumOf { it.amount }
-        val pendingAmexOutflow = amexScheduledPayments
-            .filter { it.status == "PENDING" && it.expenseTransactionId == null && it.dueDate.inMonth(targetMonth) }
-            .sumOf { it.amount }
         val pendingGenericOutflow = genericScheduledPayments
             .filter { it.status == "PENDING" && it.expenseTransactionId == null && it.dueDate.inMonth(targetMonth) }
             .sumOf { it.amount }
         return CurrentAccountCashFlow(
             income = income,
-            outflows = transactionOutflow + pendingAmexOutflow + pendingGenericOutflow,
+            outflows = transactionOutflow + pendingGenericOutflow,
         )
     }
 

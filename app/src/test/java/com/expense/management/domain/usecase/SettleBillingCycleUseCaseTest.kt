@@ -197,7 +197,7 @@ class SettleBillingCycleUseCaseTest {
         settle()
         val all = repository.getAllTransactionsList()
 
-        val account = CalculateCurrentAccountCashFlowUseCase().execute(all, emptyList(), emptyList(), YearMonth.of(2025, 6))
+        val account = CalculateCurrentAccountCashFlowUseCase().execute(all, emptyList(), YearMonth.of(2025, 6))
         val spending = all.filter { !it.isCycleSettlement && it.type == TransactionType.EXPENSE }.sumOf { it.amount }
 
         assertEquals(150.0, account.outflows, 0.001)

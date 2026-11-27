@@ -5,7 +5,6 @@ import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.expense.management.data.AmexPagoFlexPlanEntity
-import com.expense.management.data.AmexPagoFlexScheduledPaymentEntity
 import com.expense.management.data.BackupData
 import com.expense.management.data.CategoryEntity
 import com.expense.management.data.CurrencyRate
@@ -284,17 +283,12 @@ class ExpenseViewModel(
         repository.allAmexPagoFlexPlans
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val allAmexScheduledPayments: StateFlow<List<AmexPagoFlexScheduledPaymentEntity>> =
-        repository.allAmexScheduledPayments
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
     val currentAccountCashFlow: StateFlow<CurrentAccountCashFlow> = combine(
         allTransactions,
-        allAmexScheduledPayments,
         allScheduledPayments,
         _currentDashboardMonth,
-    ) { tx, amexPayments, genericPayments, month ->
-        calculateCurrentAccountCashFlowUseCase.execute(tx, amexPayments, genericPayments, month)
+    ) { tx, genericPayments, month ->
+        calculateCurrentAccountCashFlowUseCase.execute(tx, genericPayments, month)
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CurrentAccountCashFlow(0.0, 0.0))
 
