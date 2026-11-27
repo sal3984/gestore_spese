@@ -1,0 +1,137 @@
+package com.expense.management.domain.usecase
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.expense.management.data.AppDatabase
+import com.expense.management.data.BillingCycleEntity
+import com.expense.management.data.CreditCardDetailEntity
+import com.expense.management.data.ExpenseRepository
+import com.expense.management.data.PaymentMethodEntity
+import com.expense.management.data.TransactionEntity
+import com.expense.management.data.TransactionType
+import com.expense.management.domain.model.PaymentProvider
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+/**
+ * Addebito unico di un ciclo Amex, su Room in memoria. Carta che chiude il 25 e addebita il 10 del mese dopo:
+ * acquisti di giugno (fino al 25/06) addebitati il 10/07, insieme alla rata PagoFlex di luglio.
+ */
+@RunWith(AndroidJUnit4::class)
+class AmexSettlementTest {
+
+    private lateinit var db: AppDatabase
+    private lateinit var repository: ExpenseRepository
+    private var today = LocalDate.of(2025, 6, 12)
+
+    @Before
+    fun setUp() = runBlocking {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repository = ExpenseRepository(db.transactionDao(), db.categoryDao(), db.currencyDao(), db.paymentMethodDao(), db.amexDao(), db)
+        repository.insertPaymentMethod(PaymentMethodEntity(id = "bank1", name = "Conto", provider = PaymentProvider.DEBIT_CARD))
+        repository.insertPaymentMethod(PaymentMethodEntity(id = "amex1", name = "Amex", provider = PaymentProvider.CREDIT_CARD_AMEX))
+        repository.insertCreditCardDetail(
+            CreditCardDetailEntity(
+                paymentMethodId = "amex1",
+                cardType = "AMEX_HYBRID",
+                limit = 5000.0,
+                closingDay = 25,
+                paymentDay = 10,
+                linkedPaymentMethodId = "bank1",
+            ),
+        )
+        // Giugno: 300 di spese normali e un televisore da 600 su PagoFlex in 6 rate da 100 da luglio
+        save(purchase("groceries", "2025-06-05", 300.0))
+        pagoFlex(purchase("tv", "2025-06-12", 600.0), installmentCount = 6, startDate = "2025-07-10")
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    @Test
+    fun theCycleIsChargedOnceWithItsSpendingAndTheInstallmentOfTheMonth() = runBlocking {
+        settleOn("2025-07-10")
+
+        val cycle = requireNotNull(repository.getBillingCycleById("amex1:2025-06"))
+        val charge = requireNotNull(repository.getTransactionById(requireNotNull(cycle.settlementTransactionId)))
+        // 300 di spese + 100 di rata: il televisore non si paga intero, e' su PagoFlex
+        assertEquals(listOf<Any?>("PAID", 400.0, "bank1", false), listOf(cycle.status, charge.amount, charge.paymentMethodId, charge.isCreditCard))
+        val july = installment("2025-07-10")
+        assertEquals(listOf<Any?>("PAID", charge.id), listOf(july.status, july.expenseTransactionId))
+        assertEquals(1, repository.getAmexPagoFlexPlanById(july.planId)?.paidCount)
+    }
+
+    @Test
+    fun anInstallmentInAMonthWithoutPurchasesIsChargedToo() = runBlocking {
+        settleOn("2025-07-10")
+        settleOn("2025-08-10")
+
+        val cycle = requireNotNull(repository.getBillingCycleById("amex1:2025-07"))
+        val charge = requireNotNull(repository.getTransactionById(requireNotNull(cycle.settlementTransactionId)))
+        assertEquals(listOf<Any?>("2025-08-10", 100.0), listOf(cycle.dueDate, charge.amount))
+        assertEquals(charge.id, installment("2025-08-10").expenseTransactionId)
+        // Le rate successive restano da pagare
+        assertEquals("PENDING", installment("2025-09-10").status)
+    }
+
+    @Test
+    fun aligningAfterAForgottenPurchaseAddsOnlyThePurchase() = runBlocking {
+        settleOn("2025-07-10")
+        save(purchase("forgotten", "2025-06-20", 50.0))
+
+        val result = AlignSettlementUseCase(repository)("amex1:2025-06")
+
+        assertEquals(AlignSettlementUseCase.Result.Aligned(previousAmount = 400.0, newAmount = 450.0), result)
+    }
+
+    @Test
+    fun settlingTwiceDoesNotChargeTwice() = runBlocking {
+        settleOn("2025-07-10")
+        settleOn("2025-07-10")
+
+        assertEquals(1, repository.getAllTransactionsList().count { BillingCycleEntity.isSettlementRef(it.sourceRef) })
+    }
+
+    private suspend fun settleOn(date: String) {
+        today = LocalDate.parse(date)
+        CloseBillingCycleUseCase(repository) { today }()
+        SettleBillingCycleUseCase(repository, today = { today })()
+    }
+
+    private suspend fun save(transaction: TransactionEntity) {
+        SaveTransactionUseCase(repository, AssignBillingCycleUseCase(repository) { today })(transaction)
+    }
+
+    private suspend fun pagoFlex(purchase: TransactionEntity, installmentCount: Int, startDate: String) {
+        val save = SaveTransactionUseCase(repository, AssignBillingCycleUseCase(repository) { today })
+        CreatePagoFlexPurchaseUseCase(repository, save) { today }(purchase, installmentCount, startDate)
+    }
+
+    private suspend fun installment(dueDate: String) =
+        repository.getAllAmexScheduledPaymentsList().single { it.dueDate == dueDate }
+
+    private fun purchase(id: String, date: String, amount: Double) = TransactionEntity(
+        id = id,
+        date = date,
+        description = id,
+        amount = amount,
+        categoryId = "shopping",
+        type = TransactionType.EXPENSE,
+        isCreditCard = true,
+        effectiveDate = date,
+        originalAmount = amount,
+        originalCurrency = "EUR",
+        paymentMethodId = "amex1",
+    )
+}

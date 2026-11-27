@@ -202,14 +202,8 @@ class AmexViewModel(
     private val _events = Channel<AmexUiEvent>(Channel.BUFFERED)
     val events: Flow<AmexUiEvent> = _events.receiveAsFlow()
 
-    init {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (prefs?.getBoolean(KEY_AMEX_AUTO_PAY, true) != false) {
-                runAmexAutoPay()
-            }
-            syncAmexCurrentAccountOutflows()
-        }
-    }
+    // Niente autopay ne' rate materializzate all'avvio: dalla v25 un ciclo Amex si paga con un solo addebito alla
+    // scadenza (SettleBillingCycleUseCase, avviato da PaymentMethodsViewModel), rate PagoFlex comprese
 
     fun onAction(action: AmexUiAction) {
         when (action) {

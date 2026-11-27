@@ -1,7 +1,6 @@
 package com.expense.management.domain.usecase
 
 import com.expense.management.data.ExpenseRepository
-import com.expense.management.domain.model.CycleDueBreakdown
 import com.expense.management.domain.model.CycleStatus
 
 /**
@@ -9,7 +8,10 @@ import com.expense.management.domain.model.CycleStatus
  * del ciclo e' stata aggiunta, modificata o cancellata. Lo chiede l'utente dall'estratto: il conto
  * non cambia mai da solo. Se il ciclo resta senza spese l'addebito viene cancellato.
  */
-class AlignSettlementUseCase(private val repository: ExpenseRepository) {
+class AlignSettlementUseCase(
+    private val repository: ExpenseRepository,
+    private val calculateSettlement: CalculateCycleSettlementUseCase = CalculateCycleSettlementUseCase(repository),
+) {
 
     sealed interface Result {
         data class Aligned(val previousAmount: Double, val newAmount: Double) : Result
@@ -24,11 +26,8 @@ class AlignSettlementUseCase(private val repository: ExpenseRepository) {
         if (cycle == null || cycle.status != CycleStatus.PAID.name || settlement == null) {
             return@withTransaction Result.NothingToAlign
         }
-        val totals = repository.getBillingCycleTotals(cycleId)
-        val due = CycleDueBreakdown(
-            purchases = totals.purchases.coerceAtLeast(0.0),
-            credits = totals.credits.coerceAtLeast(0.0),
-        ).totalDue
+        val calculated = calculateSettlement(cycle, settlement.id)
+        val due = calculated.amount
         when {
             due == settlement.amount -> Result.NothingToAlign
             due == 0.0 -> {
@@ -38,6 +37,8 @@ class AlignSettlementUseCase(private val repository: ExpenseRepository) {
             }
             else -> {
                 repository.insertTransaction(settlement.copy(amount = due, originalAmount = due))
+                // Un piano PagoFlex creato dopo l'addebito puo' avere una rata in questo mese
+                repository.markInstallmentsPaidBy(settlement.id, calculated.installments)
                 Result.Aligned(previousAmount = settlement.amount, newAmount = due)
             }
         }

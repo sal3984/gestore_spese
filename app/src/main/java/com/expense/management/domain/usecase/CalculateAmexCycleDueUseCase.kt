@@ -30,10 +30,7 @@ class CalculateAmexCycleDueUseCase {
         mode: CyclePaymentMode = CyclePaymentMode.SALDO,
         chosenAmount: Double? = null,
     ): AmexCycleDue {
-        val dueMonth = YearMonth.from(dueDate)
-        val installmentsDue = scheduledPayments
-            .filter { runCatching { YearMonth.from(LocalDate.parse(it.dueDate)) }.getOrNull() == dueMonth }
-            .sumOf { it.amount }
+        val installmentsDue = installmentsDueWith(dueDate, scheduledPayments).sumOf { it.amount }
         val positivePurchases = purchases.coerceAtLeast(0.0)
         val breakdown = CycleDueBreakdown(
             purchases = positivePurchases,
@@ -52,6 +49,15 @@ class CalculateAmexCycleDueUseCase {
             CyclePaymentMode.PAGOFLEX_ONLY -> 0.0
         }
         return AmexCycleDue(breakdown, mode, revolvingPaid)
+    }
+
+    /** Le rate pagate con l'addebito che cade in [dueDate]: quelle in scadenza nello stesso mese. */
+    fun installmentsDueWith(
+        dueDate: LocalDate,
+        scheduledPayments: List<AmexPagoFlexScheduledPaymentEntity>,
+    ): List<AmexPagoFlexScheduledPaymentEntity> {
+        val dueMonth = YearMonth.from(dueDate)
+        return scheduledPayments.filter { runCatching { YearMonth.from(LocalDate.parse(it.dueDate)) }.getOrNull() == dueMonth }
     }
 
     companion object {

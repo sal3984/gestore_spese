@@ -33,5 +33,15 @@ class CalculateBillingCycleUseCase {
         )
     }
 
+    /** Il ciclo il cui addebito cade nel mese [dueMonth]: serve alle rate PagoFlex di un mese senza acquisti. */
+    fun forDueMonth(dueMonth: YearMonth, rules: CardCycleRules): CycleDates {
+        val cycleMonth = dueMonth.minusMonths(rules.dueMonthOffset.toLong())
+        return CycleDates(
+            cycleMonth = cycleMonth,
+            closingDate = cycleMonth.dayOrLast(rules.closingDay),
+            dueDate = dueMonth.dayOrLast(rules.dueDay),
+        )
+    }
+
     private fun YearMonth.dayOrLast(day: Int): LocalDate = atDay(minOf(day, lengthOfMonth()))
 }
