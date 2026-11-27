@@ -118,6 +118,32 @@ class FullBackupRoundTripTest {
     }
 
     @Test
+    fun aVersion2BackupCountsInstallmentsDueBeforeTheRestoreAsPaid() = runBlocking {
+        val from = repository(source)
+        populate(from)
+        val current = GetBackupDataUseCase(from)()
+        val statement = requireNotNull(from.getAmexStatementById("amex1:2025-05"))
+        val pending = listOf("2025-06-20", "2025-07-10").mapIndexed { i, due ->
+            AmexPagoFlexScheduledPaymentEntity(id = "pf1-${i + 2}", planId = "pf1", sequenceNumber = i + 2, dueDate = due, amount = 100.0, status = "PENDING")
+        }
+        val v2 = current.copy(
+            version = 2,
+            billingCycles = current.billingCycles.orEmpty().filter { it.paymentMethodId != "amex1" },
+            amexStatements = listOf(statement),
+            amexScheduledPayments = current.amexScheduledPayments.orEmpty() + pending,
+        )
+        val to = repository(target)
+
+        RestoreDataUseCase(to, AssignBillingCycleUseCase(to, today = { TODAY }), today = { TODAY })(v2)
+
+        assertEquals(
+            listOf("pf1-1:PAID", "pf1-2:PAID", "pf1-3:PENDING"),
+            to.getAllAmexScheduledPaymentsList().sortedBy { it.id }.map { "${it.id}:${it.status}" },
+        )
+        assertEquals(2, to.getAllAmexPagoFlexPlans().single().paidCount)
+    }
+
+    @Test
     fun aBackupNamesThePlanAndRevolvingCycleCycleId() = runBlocking {
         val from = repository(source)
         populate(from)

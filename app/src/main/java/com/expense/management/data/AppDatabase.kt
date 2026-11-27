@@ -656,6 +656,17 @@ abstract class AppDatabase : RoomDatabase() {
                     "INSERT INTO `amex_pagoflex_scheduled_payments` SELECT * FROM `saved_amex_scheduled` " +
                         "WHERE `planId` IN (SELECT `id` FROM `amex_pagoflex_plans`)",
                 )
+                // Come i cicli con l'addebito gia' passato (PAID, nessun addebito retroattivo): una rata scaduta prima
+                // dell'aggiornamento non entra in nessun addebito nuovo, quindi conta come pagata prima. Stessa regola
+                // nel ripristino dei backup v2 (RestoreDataUseCase)
+                db.execSQL(
+                    "UPDATE `amex_pagoflex_scheduled_payments` SET `status` = 'PAID' WHERE `status` = 'PENDING' AND `dueDate` <= ?",
+                    arrayOf(today.toString()),
+                )
+                db.execSQL(
+                    "UPDATE `amex_pagoflex_plans` SET `paidCount` = (SELECT COUNT(*) FROM `amex_pagoflex_scheduled_payments` sp " +
+                        "WHERE sp.`planId` = `amex_pagoflex_plans`.`id` AND sp.`status` = 'PAID')",
+                )
                 db.execSQL("DELETE FROM `amex_pagoflex_plan_changes`")
                 db.execSQL(
                     "INSERT INTO `amex_pagoflex_plan_changes` SELECT * FROM `saved_amex_plan_changes` " +

@@ -259,6 +259,13 @@ class AppDatabaseMigrationTest {
             )
             db.insertAmexScheduledPayment("pf1_1", "pf1", 1, "2025-07-10", "PAID", null)
             db.insertAmexScheduledPayment("pf1_2", "pf1", 2, "2025-08-10", "PENDING", null)
+            // Piano dell'estratto di aprile: la prima rata e' scaduta prima dell'aggiornamento e mai pagata dall'app
+            db.execSQL(
+                "INSERT INTO amex_pagoflex_plans (id, statementId, transactionId, totalAmount, installmentCount, installmentAmount, " +
+                    "paidCount, startDate, planType) VALUES ('pf0', 'stmt_apr', 'p3', 200.0, 2, 100.0, 0, '2025-06-10', 'FIXED_DURATION')",
+            )
+            db.insertAmexScheduledPayment("pf0_1", "pf0", 1, "2025-06-10", "PENDING", null)
+            db.insertAmexScheduledPayment("pf0_2", "pf0", 2, "2025-07-10", "PENDING", null)
             db.execSQL(
                 "INSERT INTO amex_pagoflex_plan_changes (id, planId, changedAt, previousInstallmentCount, newInstallmentCount, " +
                     "previousInstallmentAmount, newInstallmentAmount, remainingDebtAtChange) VALUES ('ch1', 'pf1', '2025-06-10', 6, 3, 50.0, 100.0, 300.0)",
@@ -287,6 +294,12 @@ class AppDatabaseMigrationTest {
             assertEquals("2025-07-10", db.stringValue("SELECT effectiveDate FROM transactions WHERE id = 'p2'"))
             assertEquals("amex1:2025-06", db.stringValue("SELECT cycleId FROM amex_pagoflex_plans WHERE id = 'pf1'"))
             assertEquals(2, db.intValue("SELECT COUNT(*) FROM amex_pagoflex_scheduled_payments WHERE planId = 'pf1'"))
+            // Scaduta prima dell'aggiornamento: pagata prima, come il suo ciclo; quella dopo resta da addebitare
+            assertEquals(
+                "pf0_1:PAID,pf0_2:PENDING,pf1_1:PAID,pf1_2:PENDING|0:1,1:1",
+                db.stringValue("SELECT group_concat(id || ':' || status) FROM (SELECT id, status FROM amex_pagoflex_scheduled_payments ORDER BY id)") +
+                    "|" + db.stringValue("SELECT group_concat(id || ':' || paidCount) FROM (SELECT substr(id, 3) AS id, paidCount FROM amex_pagoflex_plans ORDER BY id)"),
+            )
             assertEquals(1, db.intValue("SELECT COUNT(*) FROM amex_pagoflex_plan_changes WHERE planId = 'pf1'"))
             assertEquals("amex1:2025-06", db.stringValue("SELECT cycleId FROM amex_revolving_balances WHERE id = 'rv1'"))
             assertEquals(0, db.intValue("SELECT COUNT(*) FROM sqlite_master WHERE name = 'amex_statements'"))

@@ -1,5 +1,6 @@
 package com.expense.management.domain.usecase
 
+import com.expense.management.data.AmexPagoFlexScheduledPaymentEntity
 import com.expense.management.data.BackupData
 import com.expense.management.data.BillingCycleEntity
 import com.expense.management.data.CreditCardDetailEntity
@@ -92,12 +93,21 @@ class RestoreDataUseCase(
         repository.insertAllCategories(backupData.categories.orEmpty())
 
         val transactionIds = transactions.map { it.id }.toSet()
-        val pagoFlexPlans = backupData.amexPagoFlexPlans.orEmpty()
+        val restoredPlans = backupData.amexPagoFlexPlans.orEmpty()
             .map { it.copy(cycleId = statementToCycle[it.cycleId] ?: it.cycleId) }
             .filter { it.cycleId in cycleIds && it.transactionId in transactionIds }
+        val pagoFlexPlanIds = restoredPlans.map { it.id }.toSet()
+        val scheduledPayments = backupData.amexScheduledPayments.orEmpty()
+            .filter { it.planId in pagoFlexPlanIds }
+            .map { if (backupData.amexStatements != null) it.settledIfDueBefore(today()) else it }
+        val pagoFlexPlans = if (backupData.amexStatements == null) {
+            restoredPlans
+        } else {
+            val paidByPlan = scheduledPayments.filter { it.status == "PAID" }.groupingBy { it.planId }.eachCount()
+            restoredPlans.map { it.copy(paidCount = paidByPlan[it.id] ?: 0) }
+        }
         pagoFlexPlans.forEach { repository.insertAmexPagoFlexPlan(it) }
-        val pagoFlexPlanIds = pagoFlexPlans.map { it.id }.toSet()
-        repository.insertAmexScheduledPayments(backupData.amexScheduledPayments.orEmpty().filter { it.planId in pagoFlexPlanIds })
+        repository.insertAmexScheduledPayments(scheduledPayments)
         backupData.amexPlanChanges.orEmpty().filter { it.planId in pagoFlexPlanIds }.forEach { repository.insertAmexPlanChange(it) }
         backupData.amexRevolvingStates.orEmpty()
             .map { it.copy(cycleId = statementToCycle[it.cycleId] ?: it.cycleId) }
@@ -115,6 +125,13 @@ class RestoreDataUseCase(
         assignBillingCycle.assignMissing()
         relinkSettlements(backupData.transactions.orEmpty())
     }
+
+    /**
+     * Backup v2: come nella migration 24->25, una rata scaduta prima del ripristino sta in un ciclo gia' PAID senza
+     * addebito, quindi conta come pagata prima.
+     */
+    private fun AmexPagoFlexScheduledPaymentEntity.settledIfDueBefore(today: LocalDate): AmexPagoFlexScheduledPaymentEntity =
+        if (status == "PENDING" && dueDate <= today.toString()) copy(status = "PAID") else this
 
     /**
      * Gli addebiti dei cicli gia' liquidati tornano dal backup con il loro sourceRef, ma i cicli sono
