@@ -177,6 +177,64 @@ class CardStatementTest {
     }
 
     @Test
+    fun anAmexCyclePaidBeforeTheUpdateListsTheInstallmentPaidOutsideACycleCharge() {
+        val amex = card.copy(id = "amex1", cardType = CreditCardType.AMEX_HYBRID, provider = PaymentProvider.CREDIT_CARD_AMEX)
+        fun cycle(month: String, due: String, settlement: String? = null) = com.expense.management.data.BillingCycleEntity(
+            id = "amex1:$month",
+            paymentMethodId = "amex1",
+            cycleMonth = month,
+            closingDate = "$month-25",
+            dueDate = due,
+            status = "PAID",
+            paymentMode = "SALDO",
+            settlementTransactionId = settlement,
+        )
+        val october = cycle("2026-10", "2026-11-10")
+        val november = cycle("2026-11", "2026-12-10", settlement = "charge")
+        val plan = com.expense.management.data.AmexPagoFlexPlanEntity(
+            id = "pf",
+            cycleId = october.id,
+            transactionId = "sofa",
+            totalAmount = 300.0,
+            installmentCount = 3,
+            installmentAmount = 100.0,
+            paidCount = 2,
+            startDate = "2026-11-10",
+        )
+        fun rata(n: Int, due: String, tx: String?) = com.expense.management.data.AmexPagoFlexScheduledPaymentEntity(
+            id = "pf-$n",
+            planId = "pf",
+            sequenceNumber = n,
+            dueDate = due,
+            amount = 100.0,
+            status = "PAID",
+            expenseTransactionId = tx,
+        )
+        val charge = purchase("charge", "2026-12-10", 100.0).copy(paymentMethodId = "bank1", isCreditCard = false)
+
+        val statement = GetCardStatementUseCase().execute(
+            card = amex,
+            cycles = listOf(october, november),
+            cycleTransactions = listOf(
+                purchase("spesa", "2026-10-05", 120.0).copy(billingCycleId = october.id, paymentMethodId = "amex1"),
+                purchase("sofa", "2026-10-10", 300.0).copy(billingCycleId = october.id, paymentMethodId = "amex1"),
+            ),
+            settlements = listOf(charge),
+            unsettledExposure = 0.0,
+            linkedAccountName = null,
+            today = LocalDate.of(2026, 12, 11),
+            pagoFlexPlans = listOf(plan),
+            // Rata 1 pagata prima dell'aggiornamento (senza transazione), rata 2 dall'addebito di novembre
+            scheduledPayments = listOf(rata(1, "2026-11-10", null), rata(2, "2026-12-10", "charge")),
+        )
+
+        val (nov, oct) = statement.history
+        assertEquals(listOf(1, 2), listOf(oct.installments.single().sequenceNumber, nov.installments.single().sequenceNumber))
+        // 120 di spesa + 300 spostati su PagoFlex fuori dal totale + rata 1
+        assertEquals(220.0, oct.total, 0.001)
+    }
+
+    @Test
     fun aOneCentDifferenceIsAMismatchButRoundingNoiseIsNot() {
         fun cycle(settled: Double?, total: Double) = com.expense.management.domain.model.StatementCycle(
             cycleId = "c",

@@ -117,11 +117,15 @@ class GetCardStatementUseCase(
         val entries = transactions.mapNotNull { it.toEntry(it.id in movedTransactions) }.sortedByDescending { it.date }
         val (scheduled, current) = entries.partition { it.date.isAfter(today) }
         val settlement = settlementTransactionId?.let { settlementsById[it] }
-        // Le rate di questo addebito: gia' pagate da esso, o ancora da pagare nel mese della scadenza
+        // Le rate di questo addebito: gia' pagate da esso, o ancora da pagare nel mese della scadenza. Ciclo saldato
+        // prima dell'aggiornamento: le rate del mese pagate fuori da un addebito di ciclo (riga a parte o nessuna)
         val installmentPayments = when {
             pagoFlex == null -> emptyList()
             settlementTransactionId != null -> pagoFlex.payments.filter { it.expenseTransactionId == settlementTransactionId }
-            status == CycleStatus.PAID -> emptyList()
+            status == CycleStatus.PAID -> amexDue.installmentsDueWith(
+                dueDate,
+                pagoFlex.payments.filter { it.status != PENDING && it.expenseTransactionId !in settlementsById },
+            )
             else -> amexDue.installmentsDueWith(dueDate, pagoFlex.payments.filter { it.status == PENDING })
         }
         val spending = current.sumOf { if (it.isCredit) -it.amount else it.amount }.toCents()
