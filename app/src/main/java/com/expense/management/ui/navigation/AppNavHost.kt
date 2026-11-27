@@ -33,7 +33,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.expense.management.data.AmexPagoFlexPlanEntity
-import com.expense.management.data.AmexStatementEntity
 import com.expense.management.data.CategoryEntity
 import com.expense.management.data.CreditCardInstallmentPlanEntity
 import com.expense.management.data.CurrencyRate
@@ -41,10 +40,6 @@ import com.expense.management.data.InstallmentScheduledPaymentEntity
 import com.expense.management.data.PaymentMethodEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.domain.model.ActiveCreditCard
-import com.expense.management.domain.model.AmexDashboardProjection
-import com.expense.management.domain.model.AmexHubData
-import com.expense.management.domain.model.AmexInstallmentStrategy
-import com.expense.management.domain.model.AmexStatementSummary
 import com.expense.management.domain.model.BnplProjection
 import com.expense.management.domain.model.CreditCardSummary
 import com.expense.management.domain.model.ReceiptScanResult
@@ -114,15 +109,9 @@ fun AppNavHost(
     creditCardSummaries: Map<String, CreditCardSummary> = emptyMap(),
     installmentPlans: List<CreditCardInstallmentPlanEntity> = emptyList(),
     scheduledPayments: List<InstallmentScheduledPaymentEntity> = emptyList(),
-    amexStatements: List<AmexStatementEntity> = emptyList(),
     amexPagoFlexPlans: List<AmexPagoFlexPlanEntity> = emptyList(),
-    amexProjections: List<AmexDashboardProjection> = emptyList(),
-    amexStatementSummaries: Map<String, AmexStatementSummary> = emptyMap(),
-    amexHubData: AmexHubData = AmexHubData(autoPayEnabled = true, cards = emptyList()),
-    amexSelectedMonth: YearMonth = YearMonth.now(),
     currentAccountIncomeForMonth: Double = 0.0,
     currentAccountOutflowsForMonth: Double = 0.0,
-    onEditAmexInstallment: (planId: String, strategy: AmexInstallmentStrategy) -> Unit = { _, _ -> },
     onBackup: () -> Unit,
     onRestore: () -> Unit,
     onExportCsv: () -> Unit,
@@ -167,13 +156,9 @@ fun AppNavHost(
                 creditCardSummaries = creditCardSummaries,
                 installmentPlans = installmentPlans,
                 scheduledPayments = scheduledPayments,
-                amexStatements = amexStatements,
                 amexPagoFlexPlans = amexPagoFlexPlans,
-                amexProjections = amexProjections,
-                amexStatementSummaries = amexStatementSummaries,
                 currentAccountIncomeForMonth = currentAccountIncomeForMonth,
                 currentAccountOutflowsForMonth = currentAccountOutflowsForMonth,
-                onEditAmexInstallment = onEditAmexInstallment,
                 onOpenCardStatement = { cardId -> navController.navigate("card_statement/$cardId") },
                 onPayRevolving = { card, amount, date ->
                     paymentMethodsViewModel.payCreditCardInstallment(card, amount, date)
@@ -325,7 +310,7 @@ fun AppNavHost(
                 onAlignSettlement = paymentMethodsViewModel::alignSettlement,
                 onNavigateBack = { navController.popBackStack() },
                 onEditPlan = { planId, strategy, cycleDueDate ->
-                    amexViewModel.recalculateAmexInstallmentPlan(planId, strategy, cycleDueDate)
+                    amexViewModel.onAction(AmexUiAction.RecalculateInstallmentPlan(planId, strategy, cycleDueDate))
                 },
             )
         }

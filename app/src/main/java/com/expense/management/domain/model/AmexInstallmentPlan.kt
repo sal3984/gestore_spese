@@ -2,7 +2,7 @@ package com.expense.management.domain.model
 
 data class AmexInstallmentPlan(
     val planId: String,
-    val statementId: String,
+    val cycleId: String,
     val transactionId: String,
     val totalAmount: Double,
     val installmentCount: Int,

@@ -89,7 +89,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.expense.management.R
 import com.expense.management.data.AmexPagoFlexPlanEntity
-import com.expense.management.data.AmexStatementEntity
 import com.expense.management.data.CategoryEntity
 import com.expense.management.data.CreditCardInstallmentPlanEntity
 import com.expense.management.data.InstallmentScheduledPaymentEntity
@@ -97,16 +96,12 @@ import com.expense.management.data.PaymentMethodEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.domain.model.ActiveCreditCard
-import com.expense.management.domain.model.AmexDashboardProjection
-import com.expense.management.domain.model.AmexInstallmentStrategy
-import com.expense.management.domain.model.AmexStatementSummary
 import com.expense.management.domain.model.BnplProjection
 import com.expense.management.domain.model.CreditCardSummary
 import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.CycleCharge
 import com.expense.management.domain.model.DeleteType
 import com.expense.management.ui.model.TransactionToDelete
-import com.expense.management.ui.screens.amex.AmexInstallmentSetupDialog
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.ui.theme.AppTheme
 import com.expense.management.utils.TransactionItem
@@ -149,13 +144,9 @@ fun DashboardScreen(
     onPayRevolving: (ActiveCreditCard, Double, LocalDate) -> Unit = { _, _, _ -> },
     onPayInstallmentPlan: (CreditCardInstallmentPlanEntity, ActiveCreditCard, LocalDate) -> Unit = { _, _, _ -> },
     onSetupInstallmentPlan: (paymentMethodId: String, totalAmount: Double, installmentCount: Int, installmentAmount: Double, startDate: String) -> Unit = { _, _, _, _, _ -> },
-    amexStatements: List<AmexStatementEntity> = emptyList(),
     amexPagoFlexPlans: List<AmexPagoFlexPlanEntity> = emptyList(),
-    amexProjections: List<AmexDashboardProjection> = emptyList(),
-    amexStatementSummaries: Map<String, AmexStatementSummary> = emptyMap(),
     currentAccountIncomeForMonth: Double = 0.0,
     currentAccountOutflowsForMonth: Double = 0.0,
-    onEditAmexInstallment: (planId: String, strategy: AmexInstallmentStrategy) -> Unit = { _, _ -> },
     onOpenCardStatement: (cardId: String) -> Unit = {},
 ) {
     val today = YearMonth.now()
@@ -186,8 +177,6 @@ fun DashboardScreen(
     var setupPlanCard by remember { mutableStateOf<ActiveCreditCard?>(null) }
     var editPlanCard by remember { mutableStateOf<ActiveCreditCard?>(null) }
     var editPlan by remember { mutableStateOf<CreditCardInstallmentPlanEntity?>(null) }
-
-    var amexEditPlan by remember { mutableStateOf<AmexPagoFlexPlanEntity?>(null) }
 
     var showDeleteDialog by remember { mutableStateOf<TransactionToDelete?>(null) }
 
@@ -359,7 +348,6 @@ fun DashboardScreen(
                 val showSummary = com.expense.management.domain.model.DashboardWidget.SUMMARY_CARDS in enabledWidgets
                 val showBnpl = com.expense.management.domain.model.DashboardWidget.BNPL_PROJECTIONS in enabledWidgets
                 val showCreditCards = com.expense.management.domain.model.DashboardWidget.CREDIT_CARD_INFO in enabledWidgets
-                val showAmex = com.expense.management.domain.model.DashboardWidget.AMEX_INFO in enabledWidgets
                 if (showSummary || showBnpl || showCreditCards) {
                     Column(
                         modifier = Modifier
@@ -688,26 +676,6 @@ fun DashboardScreen(
                                 }
                             }
                             Spacer(modifier = Modifier.height(16.dp))
-                        }
-
-                        amexEditPlan?.let { plan ->
-                            val statement = remember(plan, amexStatements) {
-                                amexStatements.find { it.id == plan.statementId }
-                            }
-                            val initialStrategy = when (plan.planType) {
-                                "FIXED_AMOUNT" -> AmexInstallmentStrategy.FixedAmount(plan.initialInstallmentAmount ?: plan.installmentAmount)
-                                else -> AmexInstallmentStrategy.FixedDuration(plan.installmentCount)
-                            }
-                            AmexInstallmentSetupDialog(
-                                totalAmount = plan.totalAmount,
-                                currencySymbol = currencySymbol,
-                                initialStrategy = initialStrategy,
-                                onConfirm = { strategy ->
-                                    statement?.let { onEditAmexInstallment(plan.id, strategy) }
-                                    amexEditPlan = null
-                                },
-                                onDismiss = { amexEditPlan = null },
-                            )
                         }
 
                         // Revolving Payment Dialog

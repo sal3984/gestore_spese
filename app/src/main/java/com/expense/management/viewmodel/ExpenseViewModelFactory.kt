@@ -9,8 +9,6 @@ import com.expense.management.data.AppDatabase
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.PaymentMethodRepositoryAdapter
 import com.expense.management.domain.model.AppLockTimer
-import com.expense.management.domain.usecase.CalculateAmexCurrentAccountOutflowUseCase
-import com.expense.management.domain.usecase.CalculateAmexStatementUseCase
 import com.expense.management.domain.usecase.CalculateBnplProjectionsUseCase
 import com.expense.management.domain.usecase.CalculateCurrentAccountCashFlowUseCase
 import com.expense.management.domain.usecase.CalculateReportUseCase
@@ -75,9 +73,7 @@ class ExpenseViewModelFactory(
                 calculateReportUseCase = CalculateReportUseCase(),
                 scanReceiptUseCase = ScanReceiptUseCase(),
                 generateCreditCardPaymentUseCase = GenerateCreditCardPaymentUseCase(labels),
-                calculateAmexCurrentAccountOutflowUseCase = CalculateAmexCurrentAccountOutflowUseCase(),
                 calculateCurrentAccountCashFlowUseCase = CalculateCurrentAccountCashFlowUseCase(),
-                calculateAmexStatementUseCase = CalculateAmexStatementUseCase(),
                 defaultCategoryNames = categoryNames,
                 appLockTimer = appLockTimer,
             ) as T
@@ -126,13 +122,8 @@ class ExpenseViewModelFactory(
                     db,
                 )
             }
-            val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
             @Suppress("UNCHECKED_CAST")
-            return AmexViewModel(
-                repository = repository,
-                prefs = prefs,
-                labels = labels,
-            ) as T
+            return AmexViewModel(repository = repository) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

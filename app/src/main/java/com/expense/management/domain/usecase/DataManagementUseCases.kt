@@ -93,15 +93,15 @@ class RestoreDataUseCase(
 
         val transactionIds = transactions.map { it.id }.toSet()
         val pagoFlexPlans = backupData.amexPagoFlexPlans.orEmpty()
-            .map { it.copy(statementId = statementToCycle[it.statementId] ?: it.statementId) }
-            .filter { it.statementId in cycleIds && it.transactionId in transactionIds }
+            .map { it.copy(cycleId = statementToCycle[it.cycleId] ?: it.cycleId) }
+            .filter { it.cycleId in cycleIds && it.transactionId in transactionIds }
         pagoFlexPlans.forEach { repository.insertAmexPagoFlexPlan(it) }
         val pagoFlexPlanIds = pagoFlexPlans.map { it.id }.toSet()
         repository.insertAmexScheduledPayments(backupData.amexScheduledPayments.orEmpty().filter { it.planId in pagoFlexPlanIds })
         backupData.amexPlanChanges.orEmpty().filter { it.planId in pagoFlexPlanIds }.forEach { repository.insertAmexPlanChange(it) }
         backupData.amexRevolvingStates.orEmpty()
-            .map { it.copy(statementId = statementToCycle[it.statementId] ?: it.statementId) }
-            .filter { it.statementId in cycleIds }
+            .map { it.copy(cycleId = statementToCycle[it.cycleId] ?: it.cycleId) }
+            .filter { it.cycleId in cycleIds }
             .forEach { repository.insertAmexRevolvingState(it) }
 
         val installmentPlans = backupData.installmentPlans.orEmpty().filter { it.paymentMethodId in methodIds }

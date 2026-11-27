@@ -82,7 +82,7 @@ class AmexInstallmentUseCaseTest {
 
         val (plan, payments) = useCase.execute(
             planId = "plan1",
-            statementId = "stmt1",
+            cycleId = "stmt1",
             transactionId = "tx1",
             totalAmount = 1200.0,
             startDate = "2024-06-15",
@@ -102,7 +102,7 @@ class AmexInstallmentUseCaseTest {
 
         val (plan, payments) = useCase.execute(
             planId = "plan1",
-            statementId = "stmt1",
+            cycleId = "stmt1",
             transactionId = "tx1",
             totalAmount = 1200.0,
             startDate = "2024-06-15",
@@ -126,7 +126,7 @@ class AmexInstallmentUseCaseTest {
         )
         val plan = com.expense.management.data.AmexPagoFlexPlanEntity(
             id = "plan1",
-            statementId = "stmt1",
+            cycleId = "stmt1",
             transactionId = "tx1",
             totalAmount = 1200.0,
             installmentCount = 6,
@@ -162,7 +162,7 @@ class AmexInstallmentUseCaseTest {
         )
         val plan = com.expense.management.data.AmexPagoFlexPlanEntity(
             id = "plan1",
-            statementId = "stmt1",
+            cycleId = "stmt1",
             transactionId = "tx1",
             totalAmount = 1200.0,
             installmentCount = 6,
@@ -199,7 +199,7 @@ class AmexInstallmentUseCaseTest {
         }
         val plan = com.expense.management.data.AmexPagoFlexPlanEntity(
             id = "plan1",
-            statementId = "stmt1",
+            cycleId = "stmt1",
             transactionId = "tx1",
             totalAmount = 1200.0,
             installmentCount = 6,
@@ -236,7 +236,7 @@ class AmexInstallmentUseCaseTest {
         }
         val plan = com.expense.management.data.AmexPagoFlexPlanEntity(
             id = "plan1",
-            statementId = "stmt1",
+            cycleId = "stmt1",
             transactionId = "tx1",
             totalAmount = 1200.0,
             installmentCount = 6,
@@ -273,7 +273,7 @@ class AmexInstallmentUseCaseTest {
         )
         val plan = com.expense.management.data.AmexPagoFlexPlanEntity(
             id = "plan1",
-            statementId = "stmt1",
+            cycleId = "stmt1",
             transactionId = "tx1",
             totalAmount = 1200.0,
             installmentCount = 6,
@@ -308,7 +308,7 @@ class AmexInstallmentUseCaseTest {
         }
         val plan = com.expense.management.data.AmexPagoFlexPlanEntity(
             id = "plan1",
-            statementId = "stmt1",
+            cycleId = "stmt1",
             transactionId = "tx1",
             totalAmount = 1200.0,
             installmentCount = 6,
@@ -337,40 +337,5 @@ class AmexInstallmentUseCaseTest {
             currentStatementPaymentDueDate = "2024-08-20",
         )
         assertEquals(8, withTotalCount.installmentCount)
-    }
-
-    @Test
-    fun `calculate outflow sums all target month scheduled payments regardless of status`() {
-        val payments = listOf(
-            com.expense.management.data.AmexPagoFlexScheduledPaymentEntity(
-                id = "p1",
-                planId = "plan1",
-                sequenceNumber = 1,
-                dueDate = "2024-06-15",
-                amount = 100.0,
-                status = "PENDING",
-            ),
-            com.expense.management.data.AmexPagoFlexScheduledPaymentEntity(
-                id = "p2",
-                planId = "plan1",
-                sequenceNumber = 2,
-                dueDate = "2024-06-20",
-                amount = 100.0,
-                status = "PAID",
-            ),
-            com.expense.management.data.AmexPagoFlexScheduledPaymentEntity(
-                id = "p3",
-                planId = "plan1",
-                sequenceNumber = 3,
-                dueDate = "2024-07-15",
-                amount = 100.0,
-                status = "PENDING",
-            ),
-        )
-        val useCase = CalculateAmexCurrentAccountOutflowUseCase()
-
-        val outflow = useCase.execute("2024-06", payments)
-
-        assertEquals(200.0, outflow, 0.01)
     }
 }

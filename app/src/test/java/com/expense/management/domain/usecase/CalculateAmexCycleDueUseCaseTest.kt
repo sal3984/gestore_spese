@@ -104,7 +104,7 @@ class CalculateAmexCycleDueUseCaseTest {
 
     private fun plan(transactionId: String, total: Double) = AmexPagoFlexPlanEntity(
         id = "plan-$transactionId",
-        statementId = "cycle",
+        cycleId = "cycle",
         transactionId = transactionId,
         totalAmount = total,
         installmentCount = 6,

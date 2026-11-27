@@ -7,9 +7,6 @@ object FakeTransactionLabels : TransactionLabels {
     override fun cardCharge(cardName: String) = "charge:$cardName"
     override fun cardInstallment(cardName: String) = "installment:$cardName"
     override fun limitRestore(cardName: String) = "restore:$cardName"
-    override fun amexInstallment(sequenceNumber: Int, installmentCount: Int?) = "amex:$sequenceNumber/$installmentCount"
-    override fun amexStatementPayment(statementMonth: String) = "amexPay:$statementMonth"
-    override fun amexStatementRefund(statementMonth: String) = "amexRefund:$statementMonth"
     override val unnamedCard = "noCard"
     override val futurePayment = "(future)"
 }

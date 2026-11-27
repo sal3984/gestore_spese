@@ -47,7 +47,7 @@ class SettleBillingCycleUseCase(
         val calculateCycle = CalculateBillingCycleUseCase()
         repository.getPendingAmexScheduledPaymentsDueBy(today().toString()).forEach { payment ->
             val plan = repository.getAmexPagoFlexPlanById(payment.planId) ?: return@forEach
-            val cardId = repository.getBillingCycleById(plan.statementId)?.paymentMethodId ?: return@forEach
+            val cardId = repository.getBillingCycleById(plan.cycleId)?.paymentMethodId ?: return@forEach
             val dueDate = runCatching { LocalDate.parse(payment.dueDate) }.getOrNull() ?: return@forEach
             val card = repository.getCreditCardDetail(cardId)
             val rules = card?.let { CardCycleRules.fromCardDays(it.closingDay, it.paymentDay) }

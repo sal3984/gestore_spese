@@ -157,12 +157,12 @@ class PaymentMethodsViewModel(
         allAmexPagoFlexPlans,
         allAmexScheduledPayments,
     ) { statements, plans, payments ->
-        val statementIdsByCard = statements
+        val cycleIdsByCard = statements
             .groupBy { it.paymentMethodId }
             .mapValues { it.value.map { s -> s.id }.toSet() }
-        statementIdsByCard.mapValues { (_, statementIds) ->
+        cycleIdsByCard.mapValues { (_, cycleIds) ->
             plans
-                .filter { it.statementId in statementIds }
+                .filter { it.cycleId in cycleIds }
                 .flatMap { plan -> payments.filter { it.planId == plan.id && it.status == "PAID" } }
                 .sumOf { it.amount }
         }
@@ -200,7 +200,7 @@ class PaymentMethodsViewModel(
         val card = cards.find { it.id == cardId } ?: return@combine null
         // Piani PagoFlex della carta: puntano ai suoi cicli
         val cycleIds = cycles.map { it.id }.toSet()
-        val plans = allPlans.filter { it.statementId in cycleIds }
+        val plans = allPlans.filter { it.cycleId in cycleIds }
         val planIds = plans.map { it.id }.toSet()
         getCardStatementUseCase.execute(
             card = card,

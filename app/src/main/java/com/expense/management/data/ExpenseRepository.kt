@@ -260,16 +260,7 @@ class ExpenseRepository(
     suspend fun getAmexStatementById(statementId: String): AmexStatementEntity? =
         amexDao.getStatementById(statementId)
 
-    suspend fun getOpenAmexStatementForCard(paymentMethodId: String): AmexStatementEntity? =
-        amexDao.getOpenStatementForCard(paymentMethodId)
-
-    fun getAmexStatementsForCardFlow(paymentMethodId: String): Flow<List<AmexStatementEntity>> =
-        amexDao.getStatementsForCardFlow(paymentMethodId)
-
     val allAmexStatements: Flow<List<AmexStatementEntity>> = amexDao.getAllStatementsFlow()
-
-    suspend fun getNonClosedAmexStatements(): List<AmexStatementEntity> =
-        amexDao.getNonClosedStatements()
 
     suspend fun getAllAmexPagoFlexPlans(): List<AmexPagoFlexPlanEntity> =
         amexDao.getAllPagoFlexPlans()
@@ -280,18 +271,6 @@ class ExpenseRepository(
     suspend fun getAmexPagoFlexPlansForPaymentMethod(paymentMethodId: String): List<AmexPagoFlexPlanEntity> =
         amexDao.getPagoFlexPlansForPaymentMethod(paymentMethodId)
 
-    suspend fun closeAmexStatement(statementId: String) {
-        amexDao.closeStatement(statementId)
-    }
-
-    suspend fun updateAmexStatementPayment(statementId: String, mode: String, amount: Double) {
-        amexDao.updateStatementPayment(statementId, mode, amount)
-    }
-
-    suspend fun deleteAmexStatement(statementId: String) {
-        amexDao.deleteStatement(statementId)
-    }
-
     // AMEX PagoFlex
     suspend fun insertAmexPagoFlexPlan(plan: AmexPagoFlexPlanEntity) {
         amexDao.insertPagoFlexPlan(plan)
@@ -299,9 +278,6 @@ class ExpenseRepository(
 
     suspend fun getAmexPagoFlexPlansForStatement(statementId: String): List<AmexPagoFlexPlanEntity> =
         amexDao.getPagoFlexPlansForStatement(statementId)
-
-    suspend fun getAmexPagoFlexPlanByTransaction(transactionId: String): AmexPagoFlexPlanEntity? =
-        amexDao.getPagoFlexPlanByTransaction(transactionId)
 
     suspend fun getAmexPagoFlexPlanById(planId: String): AmexPagoFlexPlanEntity? =
         amexDao.getPagoFlexPlanById(planId)
@@ -326,10 +302,6 @@ class ExpenseRepository(
         )
     }
 
-    suspend fun deleteAmexPagoFlexPlansForStatement(statementId: String) {
-        amexDao.deletePagoFlexPlansForStatement(statementId)
-    }
-
     // AMEX Scheduled Payments
     val allAmexScheduledPayments: Flow<List<AmexPagoFlexScheduledPaymentEntity>> = amexDao.getAllScheduledPaymentsFlow()
 
@@ -339,17 +311,6 @@ class ExpenseRepository(
         amexDao.insertAmexScheduledPayments(payments)
     }
 
-    suspend fun updateAmexScheduledPayment(payment: AmexPagoFlexScheduledPaymentEntity) {
-        amexDao.updateScheduledPaymentAmount(payment.id, payment.amount)
-        payment.expenseTransactionId?.let {
-            amexDao.updateScheduledPaymentExpenseTransactionId(payment.id, it)
-        }
-    }
-
-    suspend fun updateAmexScheduledPaymentAmount(paymentId: String, amount: Double) {
-        amexDao.updateScheduledPaymentAmount(paymentId, amount)
-    }
-
     suspend fun updateAmexScheduledPaymentExpenseTransactionId(paymentId: String, transactionId: String) {
         amexDao.updateScheduledPaymentExpenseTransactionId(paymentId, transactionId)
     }
@@ -357,23 +318,8 @@ class ExpenseRepository(
     suspend fun getAmexScheduledPaymentsForPlan(planId: String): List<AmexPagoFlexScheduledPaymentEntity> =
         amexDao.getScheduledPaymentsForPlan(planId)
 
-    suspend fun getAmexScheduledPaymentById(paymentId: String): AmexPagoFlexScheduledPaymentEntity? =
-        amexDao.getScheduledPaymentById(paymentId)
-
-    fun getAmexScheduledPaymentsForPlanFlow(planId: String): Flow<List<AmexPagoFlexScheduledPaymentEntity>> =
-        amexDao.getScheduledPaymentsForPlanFlow(planId)
-
-    suspend fun getPendingAmexScheduledPaymentsForPlan(planId: String): List<AmexPagoFlexScheduledPaymentEntity> =
-        amexDao.getPendingScheduledPaymentsForPlan(planId)
-
     suspend fun getPendingAmexScheduledPaymentsDueBy(date: String): List<AmexPagoFlexScheduledPaymentEntity> =
         amexDao.getPendingScheduledPaymentsDueBy(date)
-
-    suspend fun getPendingAmexScheduledPaymentsForMonth(month: String): List<AmexPagoFlexScheduledPaymentEntity> =
-        amexDao.getPendingScheduledPaymentsForMonth(month)
-
-    fun getPendingAmexScheduledPaymentsForMonthFlow(month: String): Flow<List<AmexPagoFlexScheduledPaymentEntity>> =
-        amexDao.getPendingScheduledPaymentsForMonthFlow(month)
 
     suspend fun markAmexScheduledPaymentAsPaid(paymentId: String, transactionId: String) {
         amexDao.markScheduledPaymentAsPaid(paymentId, transactionId)
@@ -402,9 +348,6 @@ class ExpenseRepository(
         amexDao.insertAmexPlanChange(change)
     }
 
-    suspend fun getAmexPlanChanges(planId: String): List<AmexPagoFlexPlanChangeEntity> =
-        amexDao.getPlanChanges(planId)
-
     // AMEX Revolving
     suspend fun insertAmexRevolvingState(state: AmexRevolvingStateEntity) {
         amexDao.insertRevolvingState(state)
@@ -413,19 +356,8 @@ class ExpenseRepository(
     suspend fun getAmexRevolvingStateForStatement(statementId: String): AmexRevolvingStateEntity? =
         amexDao.getRevolvingStateForStatement(statementId)
 
-    suspend fun updateAmexRevolvingBalance(statementId: String, debt: Double, interest: Double) {
-        amexDao.updateRevolvingBalance(statementId, debt, interest)
-    }
-
-    suspend fun deleteAmexRevolvingStateForStatement(statementId: String) {
-        amexDao.deleteRevolvingStateForStatement(statementId)
-    }
-
     // AMEX Flow queries
     val allAmexPagoFlexPlans: Flow<List<AmexPagoFlexPlanEntity>> = amexDao.getAllPagoFlexPlansFlow()
-
-    fun getAmexPagoFlexPlansForStatementFlow(statementId: String): Flow<List<AmexPagoFlexPlanEntity>> =
-        amexDao.getPagoFlexPlansForStatementFlow(statementId)
 
     val allAmexRevolvingStates: Flow<List<AmexRevolvingStateEntity>> = amexDao.getAllRevolvingStatesFlow()
 

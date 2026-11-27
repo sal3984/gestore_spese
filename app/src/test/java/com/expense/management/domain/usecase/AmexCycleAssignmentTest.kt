@@ -67,7 +67,7 @@ class AmexCycleAssignmentTest {
         // Acquisto dopo la chiusura del 25: il suo ciclo e' luglio, non il mese di calendario
         val plan = pagoFlex(purchase("tv", "2025-06-28", 600.0), installmentCount = 6, startDate = "2025-08-10")
 
-        assertEquals("amex1:2025-07", plan.statementId)
+        assertEquals("amex1:2025-07", plan.cycleId)
         assertEquals("amex1:2025-07", repository.getTransactionById("tv")?.billingCycleId)
         val statement = requireNotNull(repository.getAmexStatementById("amex1:2025-07"))
         // Prima del 3.2 l'importo finiva sia nelle spese sia nel PagoFlex dei contatori: qui una volta per parte
@@ -79,7 +79,7 @@ class AmexCycleAssignmentTest {
     fun withoutCardDaysThePlanGoesOnTheStatementOfThePurchaseMonth() = runBlocking {
         val plan = pagoFlex(purchase("sofa", "2025-06-05", 300.0, card = "amexNoDays"), installmentCount = 3, startDate = "2025-07-15")
 
-        assertEquals("amexNoDays:2025-06", plan.statementId)
+        assertEquals("amexNoDays:2025-06", plan.cycleId)
         assertNull(repository.getTransactionById("sofa")?.billingCycleId)
         assertEquals(300.0, requireNotNull(repository.getAmexStatementById("amexNoDays:2025-06")).totalPagoflex, 0.001)
     }

@@ -47,7 +47,6 @@
     <string name="delete_transaction_message">Sei sicuro di voler eliminare questa transazione? L\'azione non può essere annullata.</string>
     <string name="delete_installment_message">Questa transazione fa parte di un piano rateale. L\'eliminazione rimuoverà tutte le rate associate. Continuare?</string>
     <string name="delete_amex_installment_message">Questa transazione fa parte di un piano PagoFlex Amex. L\'eliminazione invaliderà il piano e ricalcolerà le rate rimanenti. Continuare?</string>
-    <string name="amex_installment_icon_cd">Rata Amex</string>
     <string name="delete_uppercase">ELIMINA</string>
     <string name="error_invalid_input">Inserisci un importo e una descrizione validi.</string>
     <string name="error_invalid_date_format">Formato data non valido.</string>
@@ -67,7 +66,6 @@
     <string name="display">Visualizzazione</string>
     <string name="widget_summary_cards">Carte Riepilogo</string>
     <string name="widget_credit_card_info">Info Carte di Credito</string>
-    <string name="widget_amex_info">Info Carte Amex</string>
     <string name="widget_bnpl_projections">Proiezioni BNPL</string>
     <string name="widget_transaction_list">Lista Transazioni</string>
     <string name="data_management">Gestione Dati</string>
@@ -325,41 +323,12 @@
     <string name="provider_klarna">Klarna</string>
 
     <!-- Amex Hub -->
-    <string name="amex_hub_title">Amex Hub</string>
-    <string name="amex_no_cards">Nessuna carta Amex trovata.</string>
-    <string name="amex_no_statement_open">Nessun estratto conto aperto.</string>
-    <string name="amex_create_statement">Crea estratto conto</string>
-    <string name="amex_view_details">Vedi dettaglio</string>
-    <string name="amex_pay">Paga</string>
-    <string name="amex_pay_statement">Paga estratto conto</string>
-    <string name="amex_amount_to_pay">Importo da pagare: %1$s</string>
-    <string name="amex_amount_hint_total">Importo (lascia vuoto per il totale)</string>
     <string name="amex_confirm">Conferma</string>
-    <string name="amex_total_expenses">Totale spese: %1$s</string>
-    <string name="amex_pagoflex_summary">PagoFlex: %1$d rate x %2$s</string>
-    <string name="amex_carried_forward">Saldo portato: %1$s</string>
-    <string name="amex_to_pay">Da pagare: %1$s</string>
-    <string name="amex_projections">Proiezioni</string>
-    <string name="amex_pagoflex_quota">Rate PagoFlex: %1$s (%2$d piani)</string>
-    <string name="amex_due_payment">Pagamento in scadenza: %1$s</string>
-    <string name="amex_autopay">Pagamento automatico Amex</string>
-    <string name="amex_installment_outflow">Uscite conto corrente Amex</string>
-    <string name="amex_installment_label">Rata %1$d/%2$d</string>
-    <string name="amex_edit_plan">Modifica piano rateale</string>
     <string name="amex_setup_plan_title">Imposta piano rateale Amex</string>
     <string name="amex_total_amount">Importo totale: %1$s %2$s</string>
     <string name="amex_installment_amount">Importo rata</string>
     <string name="amex_installment_count">Numero rate</string>
     <string name="amex_months_count">Numero di mesi</string>
-    <string name="amex_prev">Precedente</string>
-    <string name="amex_next">Successivo</string>
-    <string name="amex_pagoflex_active">Rate PagoFlex attive</string>
-    <string name="amex_card_name">Amex %1$s</string>
-    <string name="amex_card_statement">Amex %1$s — %2$s</string>
-    <string name="amex_page_indicator">Pagina %1$d di %2$d</string>
-    <string name="amex_paid">pagata</string>
-    <string name="amex_pending">in attesa</string>
-    <string name="amex_amount_hidden">%1$s *****</string>
     <string name="card_statement_title">Estratto carta</string>
     <string name="card_statement_cycle_days">Chiude il %1$d, addebito il %2$d</string>
     <string name="card_statement_limit_used">Plafond usato</string>
@@ -447,9 +416,6 @@
     <string name="tx_card_charge">Addebito %1$s</string>
     <string name="tx_card_installment">Rata %1$s</string>
     <string name="tx_limit_restore">[%1$s] Ripristino plafond</string>
-    <string name="tx_amex_installment">Rata Amex %1$d/%2$s</string>
-    <string name="tx_amex_statement_payment">Pagamento Amex %1$s</string>
-    <string name="tx_amex_statement_refund">Rimborso Amex %1$s</string>
     <string name="tx_unnamed_card">Carta di credito</string>
     <string name="tx_future_payment">(Pagamento futuro)</string>
     <string name="csv_col_amount_converted_currency">Importo (%1$s - Convertito)</string>

@@ -101,7 +101,7 @@ class GetCardStatementUseCase(
                 } else {
                     AmexInstallmentStrategy.FixedDuration(plan.installmentCount)
                 },
-                cycleDueDate = cycleDueDates[plan.statementId].orEmpty(),
+                cycleDueDate = cycleDueDates[plan.cycleId].orEmpty(),
             )
         }.sortedByDescending { it.nextDueDate ?: LocalDate.MIN }
     }
@@ -112,7 +112,7 @@ class GetCardStatementUseCase(
         today: LocalDate,
         pagoFlex: PagoFlex?,
     ): StatementCycle {
-        val movedPlans = pagoFlex?.plans.orEmpty().filter { it.statementId == id }
+        val movedPlans = pagoFlex?.plans.orEmpty().filter { it.cycleId == id }
         val movedTransactions = movedPlans.map { it.transactionId }.toSet()
         val entries = transactions.mapNotNull { it.toEntry(it.id in movedTransactions) }.sortedByDescending { it.date }
         val (scheduled, current) = entries.partition { it.date.isAfter(today) }

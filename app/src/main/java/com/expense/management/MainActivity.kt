@@ -157,12 +157,7 @@ private fun mainAppContent(viewModel: ExpenseViewModel, creditCardViewModel: Cre
     val creditCardSummaries by paymentMethodsViewModel.creditCardSummaries.collectAsStateWithLifecycle()
     val installmentPlans by paymentMethodsViewModel.allInstallmentPlans.collectAsStateWithLifecycle()
     val scheduledPayments by paymentMethodsViewModel.allScheduledPayments.collectAsStateWithLifecycle()
-    val amexStatements by viewModel.allAmexStatements.collectAsStateWithLifecycle()
     val amexPagoFlexPlans by viewModel.allAmexPagoFlexPlans.collectAsStateWithLifecycle()
-    val amexProjections by amexViewModel.amexDashboardProjections.collectAsStateWithLifecycle()
-    val amexStatementSummaries by viewModel.amexStatementSummaries.collectAsStateWithLifecycle()
-    val amexHubData by amexViewModel.amexHubData.collectAsStateWithLifecycle()
-    val amexSelectedMonth by amexViewModel.selectedMonth.collectAsStateWithLifecycle()
     val hasTransactions = allTransactions.isNotEmpty()
 
     val restoreLauncher =
@@ -320,20 +315,9 @@ private fun mainAppContent(viewModel: ExpenseViewModel, creditCardViewModel: Cre
                         creditCardSummaries = creditCardSummaries,
                         installmentPlans = installmentPlans,
                         scheduledPayments = scheduledPayments,
-                        amexStatements = amexStatements,
                         amexPagoFlexPlans = amexPagoFlexPlans,
-                        amexProjections = amexProjections,
-                        amexStatementSummaries = amexStatementSummaries,
                         currentAccountIncomeForMonth = currentAccountIncomeForMonth,
                         currentAccountOutflowsForMonth = currentAccountOutflowsForMonth,
-                        amexHubData = amexHubData,
-                        amexSelectedMonth = amexSelectedMonth,
-                        onEditAmexInstallment = { planId, strategy ->
-                            val statement = amexStatements.find { statement ->
-                                amexPagoFlexPlans.any { it.id == planId && it.statementId == statement.id }
-                            }
-                            statement?.let { amexViewModel.recalculateAmexInstallmentPlan(planId, strategy, it.paymentDueDate) }
-                        },
                         onBackup = { backupLauncher.launch("gestore_spese_backup_${LocalDate.now()}.json") },
                         onRestore = { restoreLauncher.launch(arrayOf("application/json")) },
                         onExportCsv = { exportCsvLauncher.launch("gestore_spese_spese_${LocalDate.now()}.csv") },

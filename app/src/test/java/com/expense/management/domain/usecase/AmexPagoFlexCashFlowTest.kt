@@ -1,6 +1,5 @@
 package com.expense.management.domain.usecase
 
-import com.expense.management.data.AmexStatementEntity
 import com.expense.management.data.CategoryEntity
 import com.expense.management.data.RecurrenceType
 import com.expense.management.data.TransactionType
@@ -85,7 +84,7 @@ class AmexPagoFlexCashFlowTest {
         // Il piano PagoFlex deve generare 6 rate reali
         val planResult = CreateAmexInstallmentPlanUseCase().execute(
             planId = "plan1",
-            statementId = "stmt1",
+            cycleId = "stmt1",
             transactionId = mainTx.id,
             totalAmount = 2000.0,
             startDate = "2024-07-15",
@@ -97,34 +96,5 @@ class AmexPagoFlexCashFlowTest {
         val installments = planResult.second
         assertTrue(installments.all { it.amount > 0 })
         assertEquals(2000.0, installments.sumOf { it.amount }, 0.01)
-
-        // Quando pago lo statement con PagoFlex non deve uscire altro dal conto
-        // e non deve comparire un'entrata finta nel flusso del conto corrente
-        val statement = AmexStatementEntity(
-            id = "stmt1",
-            paymentMethodId = amexCard.id,
-            statementMonth = "2024-06",
-            totalExpenses = 2000.0,
-            totalPagoflex = 2000.0,
-            revolvingBalance = 0.0,
-            paymentMode = "SALDO",
-            paymentAmount = 2000.0,
-            closingDate = "2024-06-30",
-            paymentDueDate = "2024-07-15",
-        )
-        val payResult = PayAmexStatementUseCase().execute(
-            statement = statement,
-            amount = 2000.0,
-            paymentDate = "2024-07-15",
-            plans = listOf(planResult.first),
-            scheduledPayments = installments,
-        )
-
-        assertNull(payResult.incomeTransaction)
-        assertEquals(1, payResult.paidInstallments.size)
-        assertEquals(1, payResult.paymentTransactions.size)
-        val paidTx = payResult.paymentTransactions.first()
-        assertEquals(TransactionType.EXPENSE, paidTx.type)
-        assertTrue(!paidTx.isCreditCard)
     }
 }

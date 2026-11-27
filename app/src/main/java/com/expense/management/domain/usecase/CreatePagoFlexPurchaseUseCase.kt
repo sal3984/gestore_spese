@@ -31,7 +31,7 @@ class CreatePagoFlexPurchaseUseCase(
             val cycleId = repository.getTransactionById(purchase.id)?.billingCycleId ?: monthStatementFor(purchase)
             val (plan, payments) = CreateAmexInstallmentPlanUseCase().execute(
                 planId = UUID.randomUUID().toString(),
-                statementId = cycleId,
+                cycleId = cycleId,
                 transactionId = purchase.id,
                 totalAmount = purchase.amount,
                 startDate = startDate,

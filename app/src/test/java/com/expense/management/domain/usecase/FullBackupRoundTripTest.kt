@@ -105,14 +105,26 @@ class FullBackupRoundTripTest {
             version = 2,
             billingCycles = current.billingCycles.orEmpty().filter { it.paymentMethodId != "amex1" },
             amexStatements = listOf(statement.copy(id = "old-uuid")),
-            amexPagoFlexPlans = current.amexPagoFlexPlans.orEmpty().map { it.copy(statementId = "old-uuid") },
-            amexRevolvingStates = current.amexRevolvingStates.orEmpty().map { it.copy(statementId = "old-uuid") },
+            amexPagoFlexPlans = current.amexPagoFlexPlans.orEmpty().map { it.copy(cycleId = "old-uuid") },
+            amexRevolvingStates = current.amexRevolvingStates.orEmpty().map { it.copy(cycleId = "old-uuid") },
         )
         val to = repository(target)
 
-        restore(to, Gson().fromJson(Gson().toJson(v2), BackupData::class.java))
+        // Nel JSON v2 piano e revolving avevano il campo statementId
+        val v2Json = Gson().toJson(v2).replace("\"cycleId\":", "\"statementId\":")
+        restore(to, Gson().fromJson(v2Json, BackupData::class.java))
 
         assertEquals(snapshot(from), snapshot(to))
+    }
+
+    @Test
+    fun aBackupNamesThePlanAndRevolvingCycleCycleId() = runBlocking {
+        val from = repository(source)
+        populate(from)
+
+        val json = Gson().toJson(GetBackupDataUseCase(from)())
+
+        assertEquals(listOf(true, false), listOf("\"cycleId\":\"amex1:2025-05\"" in json, "\"statementId\"" in json))
     }
 
     private suspend fun restore(repository: ExpenseRepository, backup: BackupData) {
@@ -182,7 +194,7 @@ class FullBackupRoundTripTest {
 
         repository.insertAmexPagoFlexPlan(
             AmexPagoFlexPlanEntity(
-                id = "pf1", statementId = "amex1:2025-05", transactionId = "amexBuy", totalAmount = 600.0, installmentCount = 6,
+                id = "pf1", cycleId = "amex1:2025-05", transactionId = "amexBuy", totalAmount = 600.0, installmentCount = 6,
                 installmentAmount = 100.0, paidCount = 1, startDate = "2025-06-10", planType = "FIXED_AMOUNT", initialInstallmentAmount = 100.0,
             ),
         )
@@ -196,7 +208,7 @@ class FullBackupRoundTripTest {
             ),
         )
         repository.insertAmexRevolvingState(
-            AmexRevolvingStateEntity(id = "rv1", statementId = "amex1:2025-05", carriedForwardDebt = 50.0, interestCharged = 2.5, interestRate = 0.15, userPaymentChoice = "MINIMUM", paymentAmount = 20.0),
+            AmexRevolvingStateEntity(id = "rv1", cycleId = "amex1:2025-05", carriedForwardDebt = 50.0, interestCharged = 2.5, interestRate = 0.15, userPaymentChoice = "MINIMUM", paymentAmount = 20.0),
         )
 
         repository.insertInstallmentPlan(

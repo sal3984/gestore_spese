@@ -1,10 +1,10 @@
 package com.expense.management.data
 
-import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.google.gson.annotations.SerializedName
 
 @Entity(
     tableName = "amex_revolving_balances",
@@ -22,9 +22,8 @@ import androidx.room.PrimaryKey
 )
 data class AmexRevolvingStateEntity(
     @PrimaryKey val id: String,
-    // Dalla v25 punta al ciclo di fatturazione (billing_cycles.id), non piu' ad amex_statements.
-    // Il nome della proprieta' resta statementId fino alla pulizia della Fase 3 (3.7).
-    @ColumnInfo(name = "cycleId") val statementId: String,
+    // Ciclo di fatturazione (billing_cycles.id). Nei backup v2 il campo si chiamava statementId.
+    @SerializedName(value = "cycleId", alternate = ["statementId"]) val cycleId: String,
     val carriedForwardDebt: Double,
     val interestCharged: Double = 0.0,
     val interestRate: Double = 0.0,

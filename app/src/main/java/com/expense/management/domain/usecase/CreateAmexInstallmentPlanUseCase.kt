@@ -12,7 +12,7 @@ class CreateAmexInstallmentPlanUseCase(
 
     fun execute(
         planId: String,
-        statementId: String,
+        cycleId: String,
         transactionId: String,
         totalAmount: Double,
         startDate: String,
@@ -38,7 +38,7 @@ class CreateAmexInstallmentPlanUseCase(
 
         val plan = AmexPagoFlexPlanEntity(
             id = planId,
-            statementId = statementId,
+            cycleId = cycleId,
             transactionId = transactionId,
             totalAmount = totalAmount,
             installmentCount = installmentCount,

@@ -191,7 +191,7 @@ class DeleteTransactionUseCaseTest {
         )
         val plan = AmexPagoFlexPlanEntity(
             id = "plan_1",
-            statementId = "stmt_1",
+            cycleId = "stmt_1",
             transactionId = "orig_tx",
             totalAmount = 1200.0,
             installmentCount = 6,

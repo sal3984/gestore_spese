@@ -6,8 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.expense.management.data.AmexPagoFlexPlanEntity
 import com.expense.management.data.AmexPagoFlexScheduledPaymentEntity
-import com.expense.management.data.AmexRevolvingStateEntity
-import com.expense.management.data.AmexStatementEntity
 import com.expense.management.data.BackupData
 import com.expense.management.data.CategoryEntity
 import com.expense.management.data.CurrencyRate
@@ -19,7 +17,6 @@ import com.expense.management.data.isCycleSettlement
 import com.expense.management.data.toData
 import com.expense.management.domain.model.ActiveCreditCard
 import com.expense.management.domain.model.AmexInstallmentStrategy
-import com.expense.management.domain.model.AmexStatementSummary
 import com.expense.management.domain.model.AppLockTimer
 import com.expense.management.domain.model.CATEGORIES
 import com.expense.management.domain.model.CreditCardType
@@ -30,8 +27,6 @@ import com.expense.management.domain.model.DeleteType
 import com.expense.management.domain.model.ReceiptScanResult
 import com.expense.management.domain.model.ReportData
 import com.expense.management.domain.usecase.ApplyAmexPlanRecalculationUseCase
-import com.expense.management.domain.usecase.CalculateAmexCurrentAccountOutflowUseCase
-import com.expense.management.domain.usecase.CalculateAmexStatementUseCase
 import com.expense.management.domain.usecase.CalculateCurrentAccountCashFlowUseCase
 import com.expense.management.domain.usecase.CalculateReportUseCase
 import com.expense.management.domain.usecase.DeleteTransactionUseCase
@@ -78,9 +73,7 @@ class ExpenseViewModel(
     private val calculateReportUseCase: CalculateReportUseCase,
     private val scanReceiptUseCase: ScanReceiptUseCase,
     private val generateCreditCardPaymentUseCase: GenerateCreditCardPaymentUseCase,
-    private val calculateAmexCurrentAccountOutflowUseCase: CalculateAmexCurrentAccountOutflowUseCase,
     private val calculateCurrentAccountCashFlowUseCase: CalculateCurrentAccountCashFlowUseCase,
-    private val calculateAmexStatementUseCase: CalculateAmexStatementUseCase,
     private val defaultCategoryNames: DefaultCategoryNames = DefaultCategoryNames.Default,
     private val appLockTimer: AppLockTimer = AppLockTimer(),
 ) : ViewModel() {
@@ -286,31 +279,14 @@ class ExpenseViewModel(
         repository.allScheduledPayments
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // AMEX STATEMENTS
-    val allAmexStatements: StateFlow<List<AmexStatementEntity>> =
-        repository.allAmexStatements
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
+    // AMEX PAGOFLEX
     val allAmexPagoFlexPlans: StateFlow<List<AmexPagoFlexPlanEntity>> =
         repository.allAmexPagoFlexPlans
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val allAmexRevolvingStates: StateFlow<List<AmexRevolvingStateEntity>> =
-        repository.allAmexRevolvingStates
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allAmexScheduledPayments: StateFlow<List<AmexPagoFlexScheduledPaymentEntity>> =
         repository.allAmexScheduledPayments
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val amexCurrentAccountOutflow: StateFlow<Double> = combine(
-        _currentDashboardMonth,
-        allAmexScheduledPayments,
-    ) { month, payments ->
-        val monthPrefix = month.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM"))
-        calculateAmexCurrentAccountOutflowUseCase.execute(monthPrefix, payments)
-    }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
     val currentAccountCashFlow: StateFlow<CurrentAccountCashFlow> = combine(
         allTransactions,
@@ -327,57 +303,6 @@ class ExpenseViewModel(
 
     val currentAccountOutflowsForMonth: StateFlow<Double> = currentAccountCashFlow.map { it.outflows }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
-
-    val amexStatementSummaries: StateFlow<Map<String, AmexStatementSummary>> = combine(
-        allAmexStatements,
-        allAmexPagoFlexPlans,
-        allAmexRevolvingStates,
-    ) { statements, plans, revolving ->
-        val plansByStatement = plans.groupBy { it.statementId }
-        val revolvingByStatement = revolving.associateBy { it.statementId }
-        statements.associateWith { stmt ->
-            calculateAmexStatementUseCase.execute(
-                statement = stmt,
-                pagoFlexPlans = plansByStatement[stmt.id].orEmpty(),
-                revolvingState = revolvingByStatement[stmt.id],
-            )
-        }.mapKeys { it.key.id }
-    }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
-
-    val amexPendingByCard: StateFlow<Map<String, Double>> = combine(
-        allAmexStatements,
-        allAmexPagoFlexPlans,
-        allAmexScheduledPayments,
-    ) { statements, plans, payments ->
-        val statementIdsByCard = statements
-            .groupBy { it.paymentMethodId }
-            .mapValues { it.value.map { s -> s.id }.toSet() }
-        statementIdsByCard.mapValues { (_, statementIds) ->
-            plans
-                .filter { it.statementId in statementIds }
-                .flatMap { plan -> payments.filter { it.planId == plan.id && it.status == "PENDING" } }
-                .sumOf { it.amount }
-        }
-    }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
-
-    val amexPaidByCard: StateFlow<Map<String, Double>> = combine(
-        allAmexStatements,
-        allAmexPagoFlexPlans,
-        allAmexScheduledPayments,
-    ) { statements, plans, payments ->
-        val statementIdsByCard = statements
-            .groupBy { it.paymentMethodId }
-            .mapValues { it.value.map { s -> s.id }.toSet() }
-        statementIdsByCard.mapValues { (_, statementIds) ->
-            plans
-                .filter { it.statementId in statementIds }
-                .flatMap { plan -> payments.filter { it.planId == plan.id && it.status == "PAID" } }
-                .sumOf { it.amount }
-        }
-    }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     fun syncInstallmentPlanOutflows() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -464,11 +389,11 @@ class ExpenseViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val amexPayment = repository.getAmexScheduledPaymentByExpenseTxId(transactionId)
             val planBeforeDelete = amexPayment?.let { repository.getAmexPagoFlexPlanById(it.planId) }
-            val statementBeforeDelete = planBeforeDelete?.let { repository.getAmexStatementById(it.statementId) }
+            val cycleBeforeDelete = planBeforeDelete?.let { repository.getBillingCycleById(it.cycleId) }
 
             deleteTransactionUseCase(transactionId, deleteType)
 
-            if (planBeforeDelete != null && statementBeforeDelete != null) {
+            if (planBeforeDelete != null && cycleBeforeDelete != null) {
                 val plan = repository.getAmexPagoFlexPlanById(planBeforeDelete.id) ?: return@launch
                 val paidCount = repository.getAmexScheduledPaymentsForPlan(plan.id).count { it.status == "PAID" }
                 val remainingMonths = plan.installmentCount - paidCount
@@ -481,7 +406,7 @@ class ExpenseViewModel(
                 ApplyAmexPlanRecalculationUseCase(repository)(
                     plan.id,
                     strategy,
-                    statementBeforeDelete.paymentDueDate,
+                    cycleBeforeDelete.dueDate,
                 )
             }
         }
