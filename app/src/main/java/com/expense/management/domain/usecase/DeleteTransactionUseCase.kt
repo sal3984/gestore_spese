@@ -8,8 +8,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
 class DeleteTransactionUseCase(private val repository: ExpenseRepository) {
-    suspend operator fun invoke(transactionId: String, deleteType: DeleteType) {
-        val transactionToDelete = repository.getTransactionById(transactionId) ?: return
+    /** Cancellazione e ripristino delle rate collegate in una sola transazione. */
+    suspend operator fun invoke(transactionId: String, deleteType: DeleteType) = repository.withTransaction {
+        val transactionToDelete = repository.getTransactionById(transactionId) ?: return@withTransaction
 
         when (deleteType) {
             DeleteType.SINGLE -> {

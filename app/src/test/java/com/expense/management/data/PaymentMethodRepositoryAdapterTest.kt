@@ -41,6 +41,7 @@ class PaymentMethodRepositoryAdapterTest {
     fun setUp() {
         repository = mockk(relaxed = true)
         adapter = PaymentMethodRepositoryAdapter(repository)
+        coEvery { repository.withTransaction<Unit>(any()) } coAnswers { firstArg<suspend () -> Unit>().invoke() }
     }
 
     @Test

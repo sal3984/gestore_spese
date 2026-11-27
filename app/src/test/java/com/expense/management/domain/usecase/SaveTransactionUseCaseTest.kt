@@ -21,6 +21,7 @@ class SaveTransactionUseCaseTest {
     fun setUp() {
         repository = mockk()
         useCase = SaveTransactionUseCase(repository)
+        coEvery { repository.withTransaction<Unit>(any()) } coAnswers { firstArg<suspend () -> Unit>().invoke() }
     }
 
     @Test

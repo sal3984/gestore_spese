@@ -79,13 +79,17 @@ class PaymentMethodRepositoryAdapter(
     }
 
     override suspend fun savePaymentMethod(method: PaymentMethod, details: PaymentMethodDetails?) {
-        repository.insertPaymentMethod(method.toData())
-        writeDetails(method.id, details)
+        repository.withTransaction {
+            repository.insertPaymentMethod(method.toData())
+            writeDetails(method.id, details)
+        }
     }
 
     override suspend fun updatePaymentMethod(method: PaymentMethod, details: PaymentMethodDetails?) {
-        repository.updatePaymentMethod(method.toData())
-        writeDetails(method.id, details)
+        repository.withTransaction {
+            repository.updatePaymentMethod(method.toData())
+            writeDetails(method.id, details)
+        }
     }
 
     private suspend fun writeDetails(paymentMethodId: String, details: PaymentMethodDetails?) {

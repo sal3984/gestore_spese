@@ -39,6 +39,8 @@ import com.expense.management.domain.usecase.GetCategoriesUseCase
 import com.expense.management.domain.usecase.GetPaymentMethodsUseCase
 import com.expense.management.domain.usecase.GetTransactionsUseCase
 import com.expense.management.domain.usecase.ManagePaymentMethodUseCase
+import com.expense.management.domain.usecase.PayCardInstallmentUseCase
+import com.expense.management.domain.usecase.SaveInstallmentPlanUseCase
 import com.expense.management.domain.usecase.SaveTransactionUseCase
 import com.expense.management.domain.usecase.SettleBillingCycleUseCase
 import com.expense.management.utils.DateUtils
@@ -80,6 +82,8 @@ class PaymentMethodsViewModel(
     private val settleBillingCycles: SettleBillingCycleUseCase = SettleBillingCycleUseCase(repository),
     private val getCardStatementUseCase: GetCardStatementUseCase = GetCardStatementUseCase(),
     private val alignSettlementUseCase: AlignSettlementUseCase = AlignSettlementUseCase(repository),
+    private val payCardInstallment: PayCardInstallmentUseCase = PayCardInstallmentUseCase(repository, generateCreditCardPaymentUseCase),
+    private val saveInstallmentPlanUseCase: SaveInstallmentPlanUseCase = SaveInstallmentPlanUseCase(repository),
 ) : ViewModel() {
 
     companion object {
@@ -362,9 +366,7 @@ class PaymentMethodsViewModel(
         paymentDate: LocalDate,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val categories = repository.getAllCategories()
-            val transactions = generateCreditCardPaymentUseCase.execute(card, paymentAmount, paymentDate, categories)
-            transactions.forEach { repository.insertTransaction(it) }
+            payCardInstallment.payAmount(card, paymentAmount, paymentDate)
         }
     }
 
@@ -374,13 +376,7 @@ class PaymentMethodsViewModel(
         paymentDate: LocalDate,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val nextPayment = repository.getNextPendingScheduledPayment(plan.id) ?: return@launch
-            val categories = repository.getAllCategories()
-            val transactions = generateCreditCardPaymentUseCase.execute(card, nextPayment.amount, paymentDate, categories)
-            transactions.forEach { repository.insertTransaction(it) }
-            val expenseTx = transactions.firstOrNull()
-            repository.updateScheduledPaymentStatus(nextPayment.id, "PAID", expenseTx?.id)
-            repository.updateInstallmentPlanPaidCount(plan.id, plan.paidCount + 1)
+            payCardInstallment.payNext(plan.id, card, paymentDate)
         }
     }
 
@@ -392,76 +388,7 @@ class PaymentMethodsViewModel(
         startDate: String,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val existingPlan = repository.getInstallmentPlanByCard(paymentMethodId)
-            if (existingPlan != null) {
-                val existingPayments = repository.getScheduledPaymentsByPlan(existingPlan.id)
-                val paidCount = existingPayments.count { it.status == "PAID" }
-                val paidAmount = existingPayments.filter { it.status == "PAID" }.sumOf { it.amount }
-                val newTotal = existingPlan.totalAmount + totalAmount
-                val residual = newTotal - paidAmount
-                val remainingCount = installmentCount
-                val newInstallmentAmount = residual / remainingCount
-                val updatedPlan = existingPlan.copy(
-                    totalAmount = newTotal,
-                    installmentCount = paidCount + remainingCount,
-                    installmentAmount = newInstallmentAmount,
-                )
-                repository.insertInstallmentPlan(updatedPlan)
-                repository.deletePendingScheduledPaymentsByPlan(existingPlan.id)
-                val payments = generateScheduledPayments(
-                    planId = existingPlan.id,
-                    totalAmount = residual,
-                    installmentCount = remainingCount,
-                    installmentAmount = newInstallmentAmount,
-                    startDate = startDate,
-                )
-                repository.insertScheduledPayments(payments)
-            } else {
-                val planId = java.util.UUID.randomUUID().toString()
-                val plan = CreditCardInstallmentPlanEntity(
-                    id = planId,
-                    paymentMethodId = paymentMethodId,
-                    totalAmount = totalAmount,
-                    installmentCount = installmentCount,
-                    installmentAmount = installmentAmount,
-                    paidCount = 0,
-                    startDate = startDate,
-                )
-                repository.insertInstallmentPlan(plan)
-                val payments = generateScheduledPayments(planId, totalAmount, installmentCount, installmentAmount, startDate)
-                repository.insertScheduledPayments(payments)
-            }
-        }
-    }
-
-    private fun generateScheduledPayments(
-        planId: String,
-        totalAmount: Double,
-        installmentCount: Int,
-        installmentAmount: Double,
-        startDate: String,
-    ): List<InstallmentScheduledPaymentEntity> {
-        val parts = startDate.split("-")
-        val baseYear = parts[0].toIntOrNull() ?: 2024
-        val baseMonth = parts[1].toIntOrNull() ?: 1
-        val baseDay = (parts[2].toIntOrNull() ?: 1).coerceIn(1, 28)
-        return List(installmentCount) { i ->
-            val monthOffset = i
-            val year = baseYear + (baseMonth - 1 + monthOffset) / 12
-            val month = ((baseMonth - 1 + monthOffset) % 12) + 1
-            val dueDate = "%04d-%02d-%02d".format(year, month, baseDay)
-            val amount = if (i == installmentCount - 1) {
-                totalAmount - (installmentAmount * (installmentCount - 1))
-            } else {
-                installmentAmount
-            }
-            InstallmentScheduledPaymentEntity(
-                id = java.util.UUID.randomUUID().toString(),
-                planId = planId,
-                dueDate = dueDate,
-                amount = amount,
-                status = "PENDING",
-            )
+            saveInstallmentPlanUseCase(paymentMethodId, totalAmount, installmentCount, installmentAmount, startDate)
         }
     }
 

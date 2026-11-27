@@ -9,9 +9,9 @@ class CloseBillingCycleUseCase(
     private val repository: ExpenseRepository,
     private val today: () -> LocalDate = { LocalDate.now() },
 ) {
-    suspend operator fun invoke(): Int {
+    suspend operator fun invoke(): Int = repository.withTransaction {
         val toClose = repository.getBillingCyclesToClose(today().toString())
         toClose.forEach { repository.updateBillingCycleStatus(it.id, CycleStatus.CLOSED.name) }
-        return toClose.size
+        toClose.size
     }
 }

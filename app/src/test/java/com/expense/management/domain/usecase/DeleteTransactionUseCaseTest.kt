@@ -25,6 +25,7 @@ class DeleteTransactionUseCaseTest {
     fun setUp() {
         repository = mockk(relaxed = true)
         useCase = DeleteTransactionUseCase(repository)
+        coEvery { repository.withTransaction<Unit>(any()) } coAnswers { firstArg<suspend () -> Unit>().invoke() }
         coEvery { repository.getAmexScheduledPaymentByExpenseTxId(any()) } returns null
         coEvery { repository.getGenericScheduledPaymentByExpenseTxId(any()) } returns null
     }

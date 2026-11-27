@@ -29,7 +29,6 @@ import com.expense.management.domain.usecase.ApplyAmexPlanRecalculationUseCase
 import com.expense.management.domain.usecase.CalculateCurrentAccountCashFlowUseCase
 import com.expense.management.domain.usecase.CalculateReportUseCase
 import com.expense.management.domain.usecase.DeleteTransactionUseCase
-import com.expense.management.domain.usecase.GenerateCreditCardPaymentUseCase
 import com.expense.management.domain.usecase.GetActiveCreditCardsUseCase
 import com.expense.management.domain.usecase.GetBackupDataUseCase
 import com.expense.management.domain.usecase.GetCategoriesUseCase
@@ -71,7 +70,6 @@ class ExpenseViewModel(
     private val getFrequentCategoriesUseCase: GetFrequentCategoriesUseCase,
     private val calculateReportUseCase: CalculateReportUseCase,
     private val scanReceiptUseCase: ScanReceiptUseCase,
-    private val generateCreditCardPaymentUseCase: GenerateCreditCardPaymentUseCase,
     private val calculateCurrentAccountCashFlowUseCase: CalculateCurrentAccountCashFlowUseCase,
     private val defaultCategoryNames: DefaultCategoryNames = DefaultCategoryNames.Default,
     private val appLockTimer: AppLockTimer = AppLockTimer(),
@@ -298,47 +296,6 @@ class ExpenseViewModel(
     val currentAccountOutflowsForMonth: StateFlow<Double> = currentAccountCashFlow.map { it.outflows }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
-    fun syncInstallmentPlanOutflows() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val today = java.time.LocalDate.now()
-            val plans = repository.getAllInstallmentPlans()
-            if (plans.isEmpty()) return@launch
-            val methods = repository.getAllPaymentMethods()
-            val details = repository.getAllCreditCardDetails()
-            val categories = repository.getAllCategories()
-            for (plan in plans) {
-                val method = methods.find { it.id == plan.paymentMethodId } ?: continue
-                val detail = details.find { it.paymentMethodId == plan.paymentMethodId }
-                val card = ActiveCreditCard(
-                    id = method.id,
-                    name = method.name,
-                    provider = method.provider,
-                    cardType = detail?.cardType?.let { CreditCardType.safeValueOf(it) } ?: CreditCardType.INSTALLMENT,
-                    limit = detail?.limit ?: 0.0,
-                    closingDay = detail?.closingDay ?: 0,
-                    paymentDay = detail?.paymentDay ?: 0,
-                    linkedPaymentMethodId = detail?.linkedPaymentMethodId,
-                )
-                val payments = repository.getScheduledPaymentsByPlan(plan.id)
-                    .filter { it.status == "PENDING" && it.expenseTransactionId == null }
-                for (payment in payments) {
-                    val dueDate = try {
-                        java.time.LocalDate.parse(payment.dueDate, java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
-                    } catch (_: Exception) {
-                        null
-                    } ?: continue
-                    if (dueDate.isAfter(today)) continue
-                    val transactions = generateCreditCardPaymentUseCase.execute(card, payment.amount, dueDate, categories)
-                    transactions.forEach { repository.insertTransaction(it) }
-                    val expenseTx = transactions.firstOrNull()
-                    repository.updateScheduledPaymentStatus(payment.id, "PAID", expenseTx?.id)
-                }
-                val paidCount = repository.getScheduledPaymentsByPlan(plan.id).count { it.status == "PAID" }
-                repository.updateInstallmentPlanPaidCount(plan.id, paidCount)
-            }
-        }
-    }
-
     // SCANSIONE RICEVUTE (ML Kit OCR)
     private val _receiptScanResult = MutableStateFlow<ReceiptScanResult?>(null)
     val receiptScanResult: StateFlow<ReceiptScanResult?> = _receiptScanResult.asStateFlow()
@@ -502,8 +459,11 @@ class ExpenseViewModel(
 
     fun restoreLegacyData(list: List<TransactionEntity>) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.deleteAllTransactions()
-            repository.insertAllTransactions(list)
+            // Se l'inserimento fallisce restano le transazioni di prima
+            repository.withTransaction {
+                repository.deleteAllTransactions()
+                repository.insertAllTransactions(list)
+            }
         }
     }
 

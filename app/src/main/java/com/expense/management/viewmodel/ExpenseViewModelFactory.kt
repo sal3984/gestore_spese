@@ -72,7 +72,6 @@ class ExpenseViewModelFactory(
                 getFrequentCategoriesUseCase = GetFrequentCategoriesUseCase(repository),
                 calculateReportUseCase = CalculateReportUseCase(),
                 scanReceiptUseCase = ScanReceiptUseCase(),
-                generateCreditCardPaymentUseCase = GenerateCreditCardPaymentUseCase(labels),
                 calculateCurrentAccountCashFlowUseCase = CalculateCurrentAccountCashFlowUseCase(),
                 defaultCategoryNames = categoryNames,
                 appLockTimer = appLockTimer,

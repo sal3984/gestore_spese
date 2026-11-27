@@ -7,7 +7,8 @@ class SaveTransactionUseCase(
     private val repository: ExpenseRepository,
     private val assignBillingCycle: AssignBillingCycleUseCase = AssignBillingCycleUseCase(repository),
 ) {
-    suspend operator fun invoke(transaction: TransactionEntity) {
+    /** Ciclo creato e transazione salvata in una sola transazione: un errore a meta' non lascia cicli orfani. */
+    suspend operator fun invoke(transaction: TransactionEntity) = repository.withTransaction {
         val existingTransaction = repository.getTransactionById(transaction.id)
 
         if (existingTransaction != null && transaction.groupId != null && (transaction.totalInstallments ?: 1) > 1) {
