@@ -11,7 +11,10 @@ import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.PaymentMethodEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
+import com.expense.management.domain.model.CycleCharge
 import com.expense.management.domain.model.PaymentProvider
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -101,6 +104,23 @@ class AmexSettlementTest {
         settleOn("2025-07-10")
 
         assertEquals(1, repository.getAllTransactionsList().count { BillingCycleEntity.isSettlementRef(it.sourceRef) })
+    }
+
+    @Test
+    fun beforeTheChargeThePagoFlexPurchaseOccupiesTheLimitOnlyThroughItsInstallments() = runBlocking {
+        // 300 di spese + 600 di rate ancora da pagare; il televisore non conta due volte
+        assertEquals(900.0, repository.getUnsettledCardExposure("amex1", "2025-06-12"), 0.001)
+        assertEquals(
+            listOf(CycleCharge("amex1", LocalDate.of(2025, 7, 10), 400.0)),
+            repository.unsettledCycleCharges(flowOf(LocalDate.of(2025, 6, 12))).first(),
+        )
+    }
+
+    @Test
+    fun afterTheChargeOnlyTheRemainingInstallmentsOccupyTheLimit() = runBlocking {
+        settleOn("2025-07-10")
+
+        assertEquals(500.0, repository.getUnsettledCardExposure("amex1", "2025-07-10"), 0.001)
     }
 
     private suspend fun settleOn(date: String) {

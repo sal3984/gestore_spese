@@ -130,8 +130,8 @@ class CalculateCreditCardSummariesUseCaseTest {
     }
 
     @Test
-    fun `amex card counts paid pagoflex installments as repayments and never goes below zero`() {
-        val amex = card("amex1", CreditCardType.AMEX_HYBRID, limit = 5000.0)
+    fun `amex card without cycle days counts paid pagoflex installments as repayments and never goes below zero`() {
+        val amex = card("amex1", CreditCardType.AMEX_HYBRID, limit = 5000.0, closingDay = 0, paymentDay = 0)
         val transactions = listOf(
             transaction("t1", 600.0, TransactionType.EXPENSE, true, "2026-10-10", creditCardId = "amex1"),
             transaction("t2", 100.0, TransactionType.INCOME, true, "2026-10-11", creditCardId = "amex1"),
@@ -183,6 +183,17 @@ class CalculateCreditCardSummariesUseCaseTest {
 
         assertNull(summary.nextCharge)
         assertEquals(2000.0, summary.availableCredit!!, 0.01)
+    }
+
+    @Test
+    fun `amex card with a cycle is shown like a saldo card, PagoFlex included in the exposure`() {
+        val amex = card("amex1", CreditCardType.AMEX_HYBRID, limit = 5000.0, closingDay = 25, paymentDay = 10)
+        val charges = listOf(CycleCharge("amex1", LocalDate.of(2026, 11, 10), 400.0))
+
+        val summary = useCase.execute(emptyList(), listOf(amex), month, emptyMap(), mapOf("amex1" to 900.0), charges)["amex1"]!!
+
+        assertEquals(CycleCharge("amex1", LocalDate.of(2026, 11, 10), 400.0), summary.nextCharge)
+        assertEquals(4100.0, summary.availableCredit!!, 0.01)
     }
 
     @Test

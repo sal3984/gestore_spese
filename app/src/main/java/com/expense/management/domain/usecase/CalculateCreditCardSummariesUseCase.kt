@@ -3,7 +3,6 @@ package com.expense.management.domain.usecase
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.domain.model.ActiveCreditCard
-import com.expense.management.domain.model.CardCycleRules
 import com.expense.management.domain.model.CreditCardSummary
 import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.CycleCharge
@@ -26,11 +25,13 @@ class CalculateCreditCardSummariesUseCase(
             CreditCardType.REVOLVING,
             CreditCardType.INSTALLMENT,
             -> revolvingSummary(card, transactions)
-            CreditCardType.AMEX_HYBRID -> amexSummary(card, transactions, amexPaidByCard[card.id] ?: 0.0)
-            CreditCardType.SALDO -> if (CardCycleRules.fromCardDays(card.closingDay, card.paymentDay) != null) {
-                saldoCycleSummary(card, unsettledExposureByCard[card.id] ?: 0.0, unsettledCharges)
-            } else {
-                saldoSummary(card, transactions, targetMonth)
+            // Carte a saldo e Amex con ciclo: esposizione non addebitata (PagoFlex compreso) e prossimo addebito
+            CreditCardType.SALDO,
+            CreditCardType.AMEX_HYBRID,
+            -> when {
+                card.settlesThroughCycles -> saldoCycleSummary(card, unsettledExposureByCard[card.id] ?: 0.0, unsettledCharges)
+                card.cardType == CreditCardType.AMEX_HYBRID -> amexSummary(card, transactions, amexPaidByCard[card.id] ?: 0.0)
+                else -> saldoSummary(card, transactions, targetMonth)
             }
         }
     }

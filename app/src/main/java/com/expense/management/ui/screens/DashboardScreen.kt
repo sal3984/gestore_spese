@@ -1025,7 +1025,8 @@ fun CreditCardItem(
             }
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (type == CreditCardType.REVOLVING || type == CreditCardType.INSTALLMENT || type == CreditCardType.AMEX_HYBRID) {
+            // Con il ciclo (availableCredit) la carta mostra prossimo addebito e disponibile, non utilizzato/rimborsato
+            if (availableCredit == null && (type == CreditCardType.REVOLVING || type == CreditCardType.INSTALLMENT || type == CreditCardType.AMEX_HYBRID)) {
                 Text(
                     text = stringResource(R.string.revolving_utilized_label),
                     style = MaterialTheme.typography.bodyMedium,
