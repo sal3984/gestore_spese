@@ -40,6 +40,7 @@ import com.expense.management.domain.usecase.GetPaymentMethodsUseCase
 import com.expense.management.domain.usecase.GetTransactionsUseCase
 import com.expense.management.domain.usecase.ManagePaymentMethodUseCase
 import com.expense.management.domain.usecase.PayCardInstallmentUseCase
+import com.expense.management.domain.usecase.RunDailyMaintenanceUseCase
 import com.expense.management.domain.usecase.SaveInstallmentPlanUseCase
 import com.expense.management.domain.usecase.SaveTransactionUseCase
 import com.expense.management.domain.usecase.SettleBillingCycleUseCase
@@ -86,6 +87,7 @@ class PaymentMethodsViewModel(
     private val payCardInstallment: PayCardInstallmentUseCase = PayCardInstallmentUseCase(repository, generateCreditCardPaymentUseCase),
     private val saveInstallmentPlanUseCase: SaveInstallmentPlanUseCase = SaveInstallmentPlanUseCase(repository),
     private val syncInstallmentOutflows: SyncInstallmentOutflowsUseCase = SyncInstallmentOutflowsUseCase(repository, generateCreditCardPaymentUseCase),
+    private val dailyMaintenance: RunDailyMaintenanceUseCase = RunDailyMaintenanceUseCase(syncInstallmentOutflows, closeBillingCycles, settleBillingCycles),
 ) : ViewModel() {
 
     companion object {
@@ -250,10 +252,8 @@ class PaymentMethodsViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            syncInstallmentOutflows()
-            // Prima si chiudono i cicli, poi si saldano quelli arrivati all'addebito
-            closeBillingCycles()
-            settleBillingCycles()
+            // Lo stesso lavoro del worker giornaliero: all'apertura la UI e' subito aggiornata
+            dailyMaintenance()
         }
     }
 

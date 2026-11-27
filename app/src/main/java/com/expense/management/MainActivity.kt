@@ -58,11 +58,13 @@ import com.expense.management.viewmodel.CreditCardViewModelFactory
 import com.expense.management.viewmodel.ExpenseViewModel
 import com.expense.management.viewmodel.ExpenseViewModelFactory
 import com.expense.management.viewmodel.PaymentMethodsViewModel
+import com.expense.management.work.DailyMaintenanceWorker
 import java.time.LocalDate
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DailyMaintenanceWorker.schedule(applicationContext)
         enableEdgeToEdge()
         setContent {
             mainApp()
