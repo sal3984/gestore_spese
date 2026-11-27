@@ -46,7 +46,7 @@
     <string name="delete_transaction_title">Elimina Movimento</string>
     <string name="delete_transaction_message">Sei sicuro di voler eliminare questa transazione? L\'azione non può essere annullata.</string>
     <string name="delete_installment_message">Questa transazione fa parte di un piano rateale. L\'eliminazione rimuoverà tutte le rate associate. Continuare?</string>
-    <string name="delete_amex_installment_message">Questa transazione fa parte di un piano PagoFlex Amex. L\'eliminazione invaliderà il piano e ricalcolerà le rate rimanenti. Continuare?</string>
+    <string name="delete_amex_installment_message">Questa transazione fa parte di un piano rateale della carta. L\'eliminazione invaliderà il piano e ricalcolerà le rate rimanenti. Continuare?</string>
     <string name="delete_uppercase">ELIMINA</string>
     <string name="error_invalid_input">Inserisci un importo e una descrizione validi.</string>
     <string name="error_invalid_date_format">Formato data non valido.</string>
@@ -315,16 +315,16 @@
     <string name="provider_credit_card_saldo">Carta di Credito (Saldo)</string>
     <string name="provider_credit_card_revolving">Carta di Credito (Revolving)</string>
     <string name="provider_credit_card_installment">Carta di Credito (Rateale)</string>
-    <string name="provider_credit_card_amex">Carta di Credito (Amex)</string>
+    <string name="provider_credit_card_amex">Carta di Credito (Ibrida)</string>
     <string name="provider_debit_card">Bancomat / Carta Ricaricabile</string>
     <string name="provider_revolut">Revolut</string>
     <string name="provider_satispay">Satispay</string>
     <string name="provider_paypal">PayPal</string>
     <string name="provider_klarna">Klarna</string>
 
-    <!-- Amex Hub -->
+    <!-- Carta ibrida: piani rateali sui singoli acquisti -->
     <string name="amex_confirm">Conferma</string>
-    <string name="amex_setup_plan_title">Imposta piano rateale Amex</string>
+    <string name="amex_setup_plan_title">Imposta piano rateale</string>
     <string name="amex_total_amount">Importo totale: %1$s %2$s</string>
     <string name="amex_installment_amount">Importo rata</string>
     <string name="amex_installment_count">Numero rate</string>
@@ -349,7 +349,7 @@
     <string name="card_statement_align">Allinea addebito</string>
     <string name="card_statement_no_cycles">Ancora nessun ciclo. Il primo acquisto con questa carta ne apre uno.</string>
     <string name="card_statement_no_purchases">Nessuna spesa in questo ciclo.</string>
-    <string name="card_statement_pagoflex_plans">Piani PagoFlex</string>
+    <string name="card_statement_pagoflex_plans">Piani rateali</string>
     <string name="card_statement_installment">Rata %1$d/%2$d · %3$s</string>
     <string name="card_statement_plan_remaining">Restano %1$s · prossima rata il %2$s</string>
     <string name="card_statement_plan_completed">Piano completato</string>
@@ -430,4 +430,6 @@
     <string name="charge_reminder_text">%1$s il %2$s dal conto collegato</string>
     <string name="charge_reminder_public_text">Un addebito carta è in arrivo</string>
     <string name="security_settings_desc">Blocco dell\'app e promemoria degli addebiti carta.</string>
+    <string name="pagoflex_title">Piano rateale</string>
+    <string name="amex_hybrid_label">Ibrida: saldo o rate</string>
 </resources>

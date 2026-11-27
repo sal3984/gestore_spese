@@ -87,6 +87,38 @@ class CardStatementScreenTest {
     }
 
     @Test
+    fun aPlanWhosePurchaseIsGoneGetsTheGenericNameNotABrand() {
+        val statement = amexStatement().let { s ->
+            s.copy(
+                // Senza l'etichetta sull'acquisto: il nome generico puo' venire solo da rata e piano
+                upcomingCharges = s.upcomingCharges.map { c ->
+                    c.copy(installments = c.installments.map { it.copy(description = "") }, entries = c.entries.map { it.copy(pagoFlex = false) })
+                },
+                pagoFlexPlans = s.pagoFlexPlans.map { it.copy(description = "") },
+            )
+        }
+        compose.setContent {
+            CardStatementScreen(
+                statement = statement,
+                currencySymbol = "€",
+                locale = Locale.ITALY,
+                isAmountHidden = false,
+                onAlignSettlement = {},
+                onNavigateBack = {},
+            )
+        }
+
+        val generic = context.getString(R.string.pagoflex_title)
+        assertEquals("Piano rateale", generic)
+        val installment = context.getString(R.string.card_statement_installment, 1, 6, generic)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(installment))
+        compose.onNodeWithText(installment).assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(context.getString(R.string.card_statement_pagoflex_plans)))
+        // Titolo della card del piano, sotto la sezione dei piani
+        compose.onNodeWithText(generic).assertIsDisplayed()
+    }
+
+    @Test
     fun editingAPlanStartsFromTheRemainingInstallmentsWithAFormattedAmount() {
         compose.setContent {
             CardStatementScreen(

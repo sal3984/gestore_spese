@@ -75,7 +75,8 @@ class GetCardStatementUseCase(
     ) {
         private val plansById = plans.associateBy { it.id }
 
-        fun description(plan: AmexPagoFlexPlanEntity): String = descriptions[plan.transactionId] ?: PAGOFLEX
+        /** Vuota se l'acquisto non c'e' piu': il nome generico lo mette la schermata, nella lingua dell'app. */
+        fun description(plan: AmexPagoFlexPlanEntity): String = descriptions[plan.transactionId].orEmpty()
 
         fun installmentsOf(payments: List<AmexPagoFlexScheduledPaymentEntity>): List<StatementInstallment> =
             payments.mapNotNull { payment ->
@@ -176,7 +177,6 @@ class GetCardStatementUseCase(
     private companion object {
         const val PENDING = "PENDING"
         const val FIXED_AMOUNT = "FIXED_AMOUNT"
-        const val PAGOFLEX = "PagoFlex"
         val amexDue = CalculateAmexCycleDueUseCase()
     }
 }

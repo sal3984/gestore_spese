@@ -326,7 +326,12 @@ private fun HistoryRow(cycle: StatementCycle, format: AmountFormat, locale: Loca
 private fun InstallmentRow(installment: StatementInstallment, format: AmountFormat) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            stringResource(R.string.card_statement_installment, installment.sequenceNumber, installment.installmentCount, installment.description),
+            stringResource(
+                R.string.card_statement_installment,
+                installment.sequenceNumber,
+                installment.installmentCount,
+                installment.description.ifEmpty { stringResource(R.string.pagoflex_title) },
+            ),
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -351,7 +356,7 @@ private fun PagoFlexPlanCard(
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    plan.description,
+                    plan.description.ifEmpty { stringResource(R.string.pagoflex_title) },
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
