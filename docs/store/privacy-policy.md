@@ -42,6 +42,8 @@ screenshot e chiede di nuovo lo sblocco dopo un minuto fuori dall'app.
 - **Fotocamera**: nessun permesso. La foto dello scontrino la scatta l'app Fotocamera del telefono quando lo
   chiedi, e l'app riceve solo l'immagine.
 - **Biometria**: solo se attivi il blocco dell'app.
+- **Notifiche**: solo se attivi i promemoria degli addebiti carta. Le notifiche sono create sul telefono dai
+  dati dell'app; non passano da nessun server.
 - **File**: l'app legge e scrive solo i file che scegli tu nel selettore di Android.
 
 ### Pubblicità, tracciamento, vendita dei dati
@@ -99,6 +101,8 @@ asks to unlock again after one minute away.
 - **Camera**: no permission. The receipt photo is taken by the phone's Camera app when you ask, and the app
   only receives the image.
 - **Biometrics**: only if you turn on the app lock.
+- **Notifications**: only if you turn on card charge reminders. They are created on the phone from the app's
+  data and do not go through any server.
 - **Files**: the app reads and writes only the files you pick in the Android file picker.
 
 ### Ads, tracking, sale of data
