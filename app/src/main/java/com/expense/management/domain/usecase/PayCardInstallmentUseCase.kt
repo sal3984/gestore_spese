@@ -21,9 +21,12 @@ class PayCardInstallmentUseCase(
     /** Prossima rata in attesa del piano: pagata, collegata alla sua uscita, paidCount ricalcolato. */
     suspend fun payNext(planId: String, card: ActiveCreditCard, date: LocalDate) = repository.withTransaction {
         val nextPayment = repository.getNextPendingScheduledPayment(planId) ?: return@withTransaction
-        val transactions = generatePayment.execute(card, nextPayment.amount, date, repository.getAllCategories())
-        transactions.forEach { repository.insertTransaction(it) }
-        repository.updateScheduledPaymentStatus(nextPayment.id, "PAID", transactions.firstOrNull()?.id)
+        val sourceRef = SyncInstallmentOutflowsUseCase.outflowRef(nextPayment.id)
+        val outflowId = repository.getTransactionBySourceRef(sourceRef)?.id
+            ?: generatePayment.execute(card, nextPayment.amount, date, repository.getAllCategories(), sourceRef)
+                .onEach { repository.insertTransaction(it) }
+                .first().id
+        repository.updateScheduledPaymentStatus(nextPayment.id, "PAID", outflowId)
         val paidCount = repository.getScheduledPaymentsByPlan(planId).count { it.status == "PAID" }
         repository.updateInstallmentPlanPaidCount(planId, paidCount)
     }

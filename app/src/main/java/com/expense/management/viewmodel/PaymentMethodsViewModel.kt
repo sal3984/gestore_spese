@@ -43,6 +43,7 @@ import com.expense.management.domain.usecase.PayCardInstallmentUseCase
 import com.expense.management.domain.usecase.SaveInstallmentPlanUseCase
 import com.expense.management.domain.usecase.SaveTransactionUseCase
 import com.expense.management.domain.usecase.SettleBillingCycleUseCase
+import com.expense.management.domain.usecase.SyncInstallmentOutflowsUseCase
 import com.expense.management.utils.DateUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -84,6 +85,7 @@ class PaymentMethodsViewModel(
     private val alignSettlementUseCase: AlignSettlementUseCase = AlignSettlementUseCase(repository),
     private val payCardInstallment: PayCardInstallmentUseCase = PayCardInstallmentUseCase(repository, generateCreditCardPaymentUseCase),
     private val saveInstallmentPlanUseCase: SaveInstallmentPlanUseCase = SaveInstallmentPlanUseCase(repository),
+    private val syncInstallmentOutflows: SyncInstallmentOutflowsUseCase = SyncInstallmentOutflowsUseCase(repository, generateCreditCardPaymentUseCase),
 ) : ViewModel() {
 
     companion object {
@@ -248,7 +250,7 @@ class PaymentMethodsViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            syncInstallmentPlanOutflows()
+            syncInstallmentOutflows()
             // Prima si chiudono i cicli, poi si saldano quelli arrivati all'addebito
             closeBillingCycles()
             settleBillingCycles()
@@ -317,47 +319,6 @@ class PaymentMethodsViewModel(
 
     suspend fun calculateSatispayStatus(method: PaymentMethodEntity, detail: com.expense.management.data.SatispayDetailEntity): SatispayStatus {
         return calculateSatispayStatusUseCase.execute(method, detail)
-    }
-
-    fun syncInstallmentPlanOutflows() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val today = LocalDate.now()
-            val plans = repository.getAllInstallmentPlans()
-            if (plans.isEmpty()) return@launch
-            val methods = repository.getAllPaymentMethods()
-            val details = repository.getAllCreditCardDetails()
-            val categories = repository.getAllCategories()
-            for (plan in plans) {
-                val method = methods.find { it.id == plan.paymentMethodId } ?: continue
-                val detail = details.find { it.paymentMethodId == plan.paymentMethodId }
-                val card = ActiveCreditCard(
-                    id = method.id,
-                    name = method.name,
-                    provider = method.provider,
-                    cardType = detail?.cardType?.let { CreditCardType.safeValueOf(it) } ?: CreditCardType.INSTALLMENT,
-                    limit = detail?.limit ?: 0.0,
-                    closingDay = detail?.closingDay ?: 0,
-                    paymentDay = detail?.paymentDay ?: 0,
-                    linkedPaymentMethodId = detail?.linkedPaymentMethodId,
-                )
-                val payments = repository.getScheduledPaymentsByPlan(plan.id)
-                    .filter { it.status == "PENDING" && it.expenseTransactionId == null }
-                for (payment in payments) {
-                    val dueDate = try {
-                        LocalDate.parse(payment.dueDate, java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
-                    } catch (_: Exception) {
-                        null
-                    } ?: continue
-                    if (dueDate.isAfter(today)) continue
-                    val transactions = generateCreditCardPaymentUseCase.execute(card, payment.amount, dueDate, categories)
-                    transactions.forEach { repository.insertTransaction(it) }
-                    val expenseTx = transactions.firstOrNull()
-                    repository.updateScheduledPaymentStatus(payment.id, "PAID", expenseTx?.id)
-                }
-                val paidCount = repository.getScheduledPaymentsByPlan(plan.id).count { it.status == "PAID" }
-                repository.updateInstallmentPlanPaidCount(plan.id, paidCount)
-            }
-        }
     }
 
     fun payCreditCardInstallment(

@@ -8,6 +8,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
+/**
+ * Pagamento di una carta: uscita dal conto collegato e ripristino del plafond sulla carta, stesso groupId.
+ * Con un [sourceRef] l'uscita e' riconoscibile e non si duplica (es. `installment:<id rata>`).
+ */
 class GenerateCreditCardPaymentUseCase(private val labels: TransactionLabels = TransactionLabels.Default) {
 
     fun execute(
@@ -15,6 +19,7 @@ class GenerateCreditCardPaymentUseCase(private val labels: TransactionLabels = T
         paymentAmount: Double,
         paymentDate: LocalDate,
         categories: List<com.expense.management.data.CategoryEntity>,
+        sourceRef: String? = null,
     ): List<TransactionEntity> {
         val dateStr = paymentDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
         val groupId = UUID.randomUUID().toString()
@@ -42,6 +47,8 @@ class GenerateCreditCardPaymentUseCase(private val labels: TransactionLabels = T
             creditCardId = null,
             paymentMethodId = card.linkedPaymentMethodId,
             groupId = groupId,
+            // Sull'uscita dal conto: l'indice univoco impedisce una seconda uscita per la stessa rata
+            sourceRef = sourceRef,
         )
 
         val creditRestoration = TransactionEntity(
