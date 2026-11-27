@@ -101,15 +101,12 @@ import com.expense.management.domain.model.AmexDashboardProjection
 import com.expense.management.domain.model.AmexInstallmentStrategy
 import com.expense.management.domain.model.AmexStatementSummary
 import com.expense.management.domain.model.BnplProjection
-import com.expense.management.domain.model.CardCycleRules
 import com.expense.management.domain.model.CreditCardSummary
 import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.CycleCharge
 import com.expense.management.domain.model.DeleteType
-import com.expense.management.domain.model.PaymentProvider
 import com.expense.management.ui.model.TransactionToDelete
 import com.expense.management.ui.screens.amex.AmexInstallmentSetupDialog
-import com.expense.management.ui.screens.amex.AmexSummaryCard
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.ui.theme.AppTheme
 import com.expense.management.utils.TransactionItem
@@ -159,7 +156,6 @@ fun DashboardScreen(
     currentAccountIncomeForMonth: Double = 0.0,
     currentAccountOutflowsForMonth: Double = 0.0,
     onEditAmexInstallment: (planId: String, strategy: AmexInstallmentStrategy) -> Unit = { _, _ -> },
-    onNavigateToAmexHub: () -> Unit = {},
     onOpenCardStatement: (cardId: String) -> Unit = {},
 ) {
     val today = YearMonth.now()
@@ -580,8 +576,8 @@ fun DashboardScreen(
                                     },
                                     onPayInstallment = payAction,
                                     onSetupPlan = setupAction,
-                                    // Solo le carte a saldo con un ciclo configurato hanno un estratto
-                                    onClick = if (card.cardType == CreditCardType.SALDO && CardCycleRules.fromCardDays(card.closingDay, card.paymentDay) != null) {
+                                    // Solo le carte a saldo e Amex con un ciclo configurato hanno un estratto
+                                    onClick = if (card.settlesThroughCycles) {
                                         { onOpenCardStatement(card.id) }
                                     } else {
                                         null
@@ -692,36 +688,6 @@ fun DashboardScreen(
                                 }
                             }
                             Spacer(modifier = Modifier.height(16.dp))
-                        }
-
-                        // Card AMEX Ibride — compatte su dashboard, dettaglio su hub
-                        val amexPaymentMethods = allPaymentMethods.filter { it.provider == PaymentProvider.CREDIT_CARD_AMEX }
-                        if (showAmex && amexPaymentMethods.isNotEmpty()) {
-                            val amexByCard = remember(amexStatements) {
-                                amexStatements.groupBy { it.paymentMethodId }
-                            }
-                            val projByCard = remember(amexProjections) {
-                                amexProjections.associateBy { it.paymentMethodId }
-                            }
-                            amexPaymentMethods.forEach { method ->
-                                val cardStatements = amexByCard[method.id].orEmpty().sortedByDescending { it.statementMonth }
-                                val openStatements = cardStatements.filter { !it.isClosed }
-                                val totalDue = openStatements.sumOf { amexStatementSummaries[it.id]?.paymentAmount ?: 0.0 }
-                                val hasPagoFlex = openStatements.any { st ->
-                                    amexPagoFlexPlans.any { it.statementId == st.id }
-                                }
-                                AmexSummaryCard(
-                                    cardName = method.name,
-                                    openStatementCount = openStatements.size,
-                                    totalDue = totalDue,
-                                    hasPagoFlex = hasPagoFlex,
-                                    projection = projByCard[method.id],
-                                    currencySymbol = currencySymbol,
-                                    isAmountHidden = isAmountHidden,
-                                    locale = locale,
-                                    onViewDetails = onNavigateToAmexHub,
-                                )
-                            }
                         }
 
                         amexEditPlan?.let { plan ->

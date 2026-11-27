@@ -55,7 +55,6 @@ import com.expense.management.ui.screens.DashboardScreen
 import com.expense.management.ui.screens.DataManagementScreen
 import com.expense.management.ui.screens.PaymentMethodSettingsScreen
 import com.expense.management.ui.screens.ReportScreen
-import com.expense.management.ui.screens.amex.AmexHubScreen
 import com.expense.management.ui.screens.card.CardStatementScreen
 import com.expense.management.ui.screens.category.CategoryScreen
 import com.expense.management.ui.screens.securityScreen
@@ -121,7 +120,6 @@ fun AppNavHost(
     amexStatementSummaries: Map<String, AmexStatementSummary> = emptyMap(),
     amexHubData: AmexHubData = AmexHubData(autoPayEnabled = true, cards = emptyList()),
     amexSelectedMonth: YearMonth = YearMonth.now(),
-    onNavigateToAmexHub: () -> Unit = {},
     currentAccountIncomeForMonth: Double = 0.0,
     currentAccountOutflowsForMonth: Double = 0.0,
     onEditAmexInstallment: (planId: String, strategy: AmexInstallmentStrategy) -> Unit = { _, _ -> },
@@ -176,7 +174,6 @@ fun AppNavHost(
                 currentAccountIncomeForMonth = currentAccountIncomeForMonth,
                 currentAccountOutflowsForMonth = currentAccountOutflowsForMonth,
                 onEditAmexInstallment = onEditAmexInstallment,
-                onNavigateToAmexHub = onNavigateToAmexHub,
                 onOpenCardStatement = { cardId -> navController.navigate("card_statement/$cardId") },
                 onPayRevolving = { card, amount, date ->
                     paymentMethodsViewModel.payCreditCardInstallment(card, amount, date)
@@ -327,46 +324,9 @@ fun AppNavHost(
                 isAmountHidden = isAmountHidden,
                 onAlignSettlement = paymentMethodsViewModel::alignSettlement,
                 onNavigateBack = { navController.popBackStack() },
-            )
-        }
-
-        composable(
-            "amex_hub",
-            enterTransition = { fadeIn(animationSpec = tween(300)) },
-            exitTransition = { fadeOut(animationSpec = tween(300)) },
-        ) {
-            AmexHubScreen(
-                hubData = amexHubData,
-                selectedMonth = amexSelectedMonth,
-                currencySymbol = currentCurrency,
-                locale = LocalConfiguration.current.locales[0],
-                isAmountHidden = isAmountHidden,
-                onMonthChange = { amexViewModel.updateSelectedMonth(it) },
-                onPayStatement = { statementId, amount ->
-                    val statement = amexHubData.cards.flatMap { it.statements }
-                        .find { it.statement.id == statementId }?.statement
-                    if (statement != null) {
-                        amexViewModel.onAction(AmexUiAction.PayStatement(statement, amount))
-                    }
+                onEditPlan = { planId, strategy, cycleDueDate ->
+                    amexViewModel.recalculateAmexInstallmentPlan(planId, strategy, cycleDueDate)
                 },
-                onEditInstallment = { planId, strategy ->
-                    val plan = amexHubData.cards.flatMap { it.statements }
-                        .flatMap { it.pagoFlexPlans }
-                        .find { it.id == planId }
-                    if (plan != null) {
-                        val paymentDueDate = amexHubData.cards.flatMap { it.statements }
-                            .find { it.statement.id == plan.statementId }?.statement?.paymentDueDate ?: ""
-                        amexViewModel.recalculateAmexInstallmentPlan(planId, strategy, paymentDueDate)
-                    }
-                },
-                onToggleAutoPay = { amexViewModel.onAction(AmexUiAction.ToggleAutoPay(it)) },
-                onPayInstallment = { paymentId ->
-                    amexViewModel.onAction(AmexUiAction.MarkScheduledPaymentPaid(paymentId))
-                },
-                onCreateStatement = { pmId, month, closing, due ->
-                    amexViewModel.onAction(AmexUiAction.CreateStatement(pmId, month, closing, due))
-                },
-                onNavigateBack = { navController.popBackStack() },
             )
         }
 

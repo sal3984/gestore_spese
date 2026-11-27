@@ -11,6 +11,8 @@ import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.PaymentMethodEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
+import com.expense.management.domain.model.ActiveCreditCard
+import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.CycleCharge
 import com.expense.management.domain.model.PaymentProvider
 import kotlinx.coroutines.flow.first
@@ -121,6 +123,42 @@ class AmexSettlementTest {
         settleOn("2025-07-10")
 
         assertEquals(500.0, repository.getUnsettledCardExposure("amex1", "2025-07-10"), 0.001)
+    }
+
+    @Test
+    fun theStatementShowsTheChargeWithItsInstallmentAndNoFalseMismatch() = runBlocking {
+        settleOn("2025-07-10")
+        val transactions = repository.getAllTransactionsList()
+        val card = ActiveCreditCard(
+            id = "amex1",
+            name = "Amex",
+            provider = PaymentProvider.CREDIT_CARD_AMEX,
+            cardType = CreditCardType.AMEX_HYBRID,
+            limit = 5000.0,
+            closingDay = 25,
+            paymentDay = 10,
+            linkedPaymentMethodId = "bank1",
+        )
+
+        val statement = GetCardStatementUseCase().execute(
+            card = card,
+            cycles = repository.getAllBillingCycles(),
+            cycleTransactions = transactions.filter { it.billingCycleId != null },
+            settlements = transactions.filter { BillingCycleEntity.isSettlementRef(it.sourceRef) },
+            unsettledExposure = repository.getUnsettledCardExposure("amex1", "2025-07-10"),
+            linkedAccountName = "Conto",
+            today = today,
+            pagoFlexPlans = repository.getAllAmexPagoFlexPlans(),
+            scheduledPayments = repository.getAllAmexScheduledPaymentsList(),
+        )
+
+        val june = statement.history.single { it.cycleId == "amex1:2025-06" }
+        // Il totale e' il dovuto (300 + rata), quindi coincide con l'addebito: nessun avviso
+        assertEquals(listOf<Any?>(400.0, 400.0, false), listOf(june.total, june.settledAmount, june.settlementMismatch))
+        assertEquals(listOf("tv" to 1), june.installments.map { it.description to it.sequenceNumber })
+        assertEquals(true, june.entries.single { it.transactionId == "tv" }.pagoFlex)
+        val plan = statement.pagoFlexPlans.single()
+        assertEquals(listOf<Any?>(500.0, 1, LocalDate.of(2025, 8, 10)), listOf(plan.remaining, plan.paidCount, plan.nextDueDate))
     }
 
     private suspend fun settleOn(date: String) {

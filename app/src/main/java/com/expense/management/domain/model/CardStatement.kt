@@ -21,6 +21,8 @@ data class CardStatement(
     val openCycles: List<StatementCycle>,
     // PAID, dal piu' recente
     val history: List<StatementCycle>,
+    // Amex: piani PagoFlex della carta, dal piu' recente; vuoto per le altre carte
+    val pagoFlexPlans: List<StatementPagoFlexPlan> = emptyList(),
 )
 
 data class StatementCycle(
@@ -38,6 +40,8 @@ data class StatementCycle(
     val settledAmount: Double?,
     // Ciclo segnato pagato dalla migration, quando ogni acquisto usciva dal conto da solo
     val settledBeforeUpdate: Boolean,
+    // Amex: rate PagoFlex pagate (o da pagare) con l'addebito di questo ciclo, gia' comprese in total
+    val installments: List<StatementInstallment> = emptyList(),
 ) {
     /** Le spese del ciclo sono cambiate dopo l'addebito. */
     val settlementMismatch: Boolean
@@ -54,4 +58,31 @@ data class StatementEntry(
     val date: LocalDate,
     val amount: Double,
     val isCredit: Boolean,
+    // Acquisto spostato su PagoFlex: resta nell'elenco ma si paga a rate, non con questo addebito
+    val pagoFlex: Boolean = false,
+)
+
+/** Rata PagoFlex inclusa nell'addebito di un ciclo. */
+data class StatementInstallment(
+    val planId: String,
+    val description: String,
+    val sequenceNumber: Int,
+    val installmentCount: Int,
+    val dueDate: LocalDate,
+    val amount: Double,
+)
+
+/** Piano PagoFlex nell'estratto Amex: quanto resta e quando cade la prossima rata. */
+data class StatementPagoFlexPlan(
+    val planId: String,
+    val description: String,
+    val totalAmount: Double,
+    val installmentCount: Int,
+    val paidCount: Int,
+    val installmentAmount: Double,
+    val remaining: Double,
+    val nextDueDate: LocalDate?,
+    val strategy: AmexInstallmentStrategy,
+    // Data di addebito del ciclo dell'acquisto: base del ricalcolo del piano
+    val cycleDueDate: String,
 )

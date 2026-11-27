@@ -13,11 +13,14 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.expense.management.R
+import com.expense.management.domain.model.AmexInstallmentStrategy
 import com.expense.management.domain.model.CardExposure
 import com.expense.management.domain.model.CardStatement
 import com.expense.management.domain.model.CycleStatus
 import com.expense.management.domain.model.StatementCycle
 import com.expense.management.domain.model.StatementEntry
+import com.expense.management.domain.model.StatementInstallment
+import com.expense.management.domain.model.StatementPagoFlexPlan
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +65,28 @@ class CardStatementScreenTest {
     }
 
     @Test
+    fun anAmexStatementMarksPagoFlexPurchasesAndListsInstallmentsAndPlans() {
+        compose.setContent {
+            CardStatementScreen(
+                statement = amexStatement(),
+                currencySymbol = "€",
+                locale = Locale.ITALY,
+                isAmountHidden = false,
+                onAlignSettlement = {},
+                onNavigateBack = {},
+            )
+        }
+
+        compose.onNodeWithText(context.getString(R.string.pagoflex_title)).assertIsDisplayed()
+        val installment = context.getString(R.string.card_statement_installment, 1, 6, "Televisore")
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(installment))
+        compose.onNodeWithText(installment).assertIsDisplayed()
+        val remaining = context.getString(R.string.card_statement_plan_remaining, "€ 500,00", "10/08")
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(remaining))
+        compose.onNodeWithText(remaining).assertIsDisplayed()
+    }
+
+    @Test
     fun theBackArrowLeavesTheStatement() {
         var back = 0
         show(onBack = { back++ })
@@ -99,6 +124,28 @@ class CardStatementScreenTest {
         ),
         history = listOf(
             cycle("visa1:2026-10", YearMonth.of(2026, 10), CycleStatus.PAID, total = 195.0, settled = 180.0),
+        ),
+    )
+
+    private fun amexStatement() = statement().copy(
+        cardId = "amex1",
+        upcomingCharges = listOf(
+            cycle("amex1:2026-11", YearMonth.of(2026, 11), CycleStatus.CLOSED, total = 400.0, settled = null).copy(
+                entries = listOf(
+                    StatementEntry("tv", "Televisore", LocalDate.of(2026, 11, 12), 600.0, isCredit = false, pagoFlex = true),
+                    StatementEntry("spesa", "Spesa", LocalDate.of(2026, 11, 5), 300.0, isCredit = false),
+                ),
+                installments = listOf(StatementInstallment("pf1", "Televisore", 1, 6, LocalDate.of(2026, 12, 10), 100.0)),
+            ),
+        ),
+        openCycles = emptyList(),
+        history = emptyList(),
+        pagoFlexPlans = listOf(
+            StatementPagoFlexPlan(
+                planId = "pf1", description = "Televisore", totalAmount = 600.0, installmentCount = 6, paidCount = 1,
+                installmentAmount = 100.0, remaining = 500.0, nextDueDate = LocalDate.of(2026, 8, 10),
+                strategy = AmexInstallmentStrategy.FixedDuration(6), cycleDueDate = "2026-12-10",
+            ),
         ),
     )
 

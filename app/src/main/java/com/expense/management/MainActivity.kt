@@ -203,7 +203,7 @@ private fun mainAppContent(viewModel: ExpenseViewModel, creditCardViewModel: Cre
 
     val isBottomBarVisible = currentRoute in bottomNavRoutes
     val isTopBarVisible = currentRoute?.let { route ->
-        !route.startsWith("add_transaction") && !route.startsWith("add_credit_card_transaction") && !route.startsWith("card_statement") && route != "amex_hub"
+        !route.startsWith("add_transaction") && !route.startsWith("add_credit_card_transaction") && !route.startsWith("card_statement")
     } ?: true
 
     BiometricGate(
@@ -328,7 +328,6 @@ private fun mainAppContent(viewModel: ExpenseViewModel, creditCardViewModel: Cre
                         currentAccountOutflowsForMonth = currentAccountOutflowsForMonth,
                         amexHubData = amexHubData,
                         amexSelectedMonth = amexSelectedMonth,
-                        onNavigateToAmexHub = { navController.navigate("amex_hub") },
                         onEditAmexInstallment = { planId, strategy ->
                             val statement = amexStatements.find { statement ->
                                 amexPagoFlexPlans.any { it.id == planId && it.statementId == statement.id }

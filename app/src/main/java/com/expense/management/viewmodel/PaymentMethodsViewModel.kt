@@ -192,12 +192,16 @@ class PaymentMethodsViewModel(
 
     private fun cardStatementFlow(cardId: String): Flow<CardStatement?> = combine(
         combine(activeCreditCards, allPaymentMethods, ::Pair),
-        repository.billingCyclesForCard(cardId),
+        combine(repository.billingCyclesForCard(cardId), repository.allAmexPagoFlexPlans, repository.allAmexScheduledPayments, ::Triple),
         repository.cycleTransactionsForCard(cardId),
         repository.settlementsForCard(cardId),
         combine(repository.unsettledExposureByCard(today), today, ::Pair),
-    ) { (cards, methods), cycles, cycleTransactions, settlements, (exposureByCard, date) ->
+    ) { (cards, methods), (cycles, allPlans, allPayments), cycleTransactions, settlements, (exposureByCard, date) ->
         val card = cards.find { it.id == cardId } ?: return@combine null
+        // Piani PagoFlex della carta: puntano ai suoi cicli
+        val cycleIds = cycles.map { it.id }.toSet()
+        val plans = allPlans.filter { it.statementId in cycleIds }
+        val planIds = plans.map { it.id }.toSet()
         getCardStatementUseCase.execute(
             card = card,
             cycles = cycles,
@@ -206,6 +210,8 @@ class PaymentMethodsViewModel(
             unsettledExposure = exposureByCard[cardId] ?: 0.0,
             linkedAccountName = methods.find { it.id == card.linkedPaymentMethodId }?.name,
             today = date,
+            pagoFlexPlans = plans,
+            scheduledPayments = allPayments.filter { it.planId in planIds },
         )
     }
 

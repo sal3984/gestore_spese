@@ -47,9 +47,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.expense.management.R
+import com.expense.management.domain.model.AmexInstallmentStrategy
 import com.expense.management.domain.model.CardStatement
 import com.expense.management.domain.model.StatementCycle
 import com.expense.management.domain.model.StatementEntry
+import com.expense.management.domain.model.StatementInstallment
+import com.expense.management.domain.model.StatementPagoFlexPlan
+import com.expense.management.ui.screens.amex.AmexInstallmentSetupDialog
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -65,6 +69,8 @@ fun CardStatementScreen(
     isAmountHidden: Boolean,
     onAlignSettlement: (cycleId: String) -> Unit,
     onNavigateBack: () -> Unit,
+    // Amex: nuova strategia di un piano PagoFlex, con la data di addebito del ciclo dell'acquisto
+    onEditPlan: (planId: String, strategy: AmexInstallmentStrategy, cycleDueDate: String) -> Unit = { _, _, _ -> },
 ) {
     val format = remember(currencySymbol, locale, isAmountHidden) { AmountFormat(currencySymbol, locale, isAmountHidden) }
     // La Scaffold principale applica gia' i margini di sistema: qui non vanno ripetuti
@@ -130,6 +136,12 @@ fun CardStatementScreen(
                 items(statement.openCycles, key = { it.cycleId }) { cycle ->
                     val subtitle = stringResource(R.string.card_statement_open_charge, cycle.closingDate.short(), cycle.dueDate.short())
                     CycleCard(cycle, subtitle, format, locale, highlighted = false)
+                }
+            }
+            if (statement.pagoFlexPlans.isNotEmpty()) {
+                item { SectionLabel(stringResource(R.string.card_statement_pagoflex_plans)) }
+                items(statement.pagoFlexPlans, key = { it.planId }) { plan ->
+                    PagoFlexPlanCard(plan, format, onEditPlan)
                 }
             }
             if (statement.history.isNotEmpty()) {
@@ -202,6 +214,7 @@ private fun CycleCard(cycle: StatementCycle, subtitle: String, format: AmountFor
             }
             cycle.entries.forEach { EntryRow(it, format, scheduled = false) }
             cycle.scheduledEntries.forEach { EntryRow(it, format, scheduled = true) }
+            cycle.installments.forEach { InstallmentRow(it, format) }
         }
     }
 }
@@ -236,6 +249,14 @@ private fun EntryRow(entry: StatementEntry, format: AmountFormat, scheduled: Boo
                 stringResource(R.string.card_statement_scheduled),
                 style = MaterialTheme.typography.labelSmall,
                 color = color,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        }
+        if (entry.pagoFlex) {
+            Text(
+                stringResource(R.string.pagoflex_title),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
         }
@@ -295,8 +316,83 @@ private fun HistoryRow(cycle: StatementCycle, format: AmountFormat, locale: Loca
             if (expanded) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 cycle.entries.forEach { EntryRow(it, format, scheduled = false) }
+                cycle.installments.forEach { InstallmentRow(it, format) }
             }
         }
+    }
+}
+
+@Composable
+private fun InstallmentRow(installment: StatementInstallment, format: AmountFormat) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.card_statement_installment, installment.sequenceNumber, installment.installmentCount, installment.description),
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(format(installment.amount), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun PagoFlexPlanCard(
+    plan: StatementPagoFlexPlan,
+    format: AmountFormat,
+    onEditPlan: (planId: String, strategy: AmexInstallmentStrategy, cycleDueDate: String) -> Unit,
+) {
+    var editing by remember(plan.planId) { mutableStateOf(false) }
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    plan.description,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(format(plan.totalAmount), style = MaterialTheme.typography.titleSmall)
+            }
+            Text(
+                stringResource(R.string.installments_paid_progress, plan.paidCount, plan.installmentCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                plan.nextDueDate?.let { stringResource(R.string.card_statement_plan_remaining, format(plan.remaining), it.short()) }
+                    ?: stringResource(R.string.card_statement_plan_completed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (plan.nextDueDate != null) {
+                TextButton(onClick = { editing = true }, contentPadding = PaddingValues(0.dp)) {
+                    Text(stringResource(R.string.edit))
+                }
+            }
+        }
+    }
+    if (editing) {
+        // Durata fissa: si riparte dalle rate che restano, come nel vecchio Hub
+        val initial = when (val strategy = plan.strategy) {
+            is AmexInstallmentStrategy.FixedDuration -> AmexInstallmentStrategy.FixedDuration((plan.installmentCount - plan.paidCount).coerceAtLeast(1))
+            is AmexInstallmentStrategy.FixedAmount -> strategy
+        }
+        AmexInstallmentSetupDialog(
+            totalAmount = plan.remaining,
+            currencySymbol = format.currencySymbol,
+            initialStrategy = initial,
+            onConfirm = { strategy ->
+                onEditPlan(plan.planId, strategy, plan.cycleDueDate)
+                editing = false
+            },
+            onDismiss = { editing = false },
+        )
     }
 }
 
@@ -304,7 +400,7 @@ private val shortDate = DateTimeFormatter.ofPattern("dd/MM")
 
 private fun LocalDate.short(): String = format(shortDate)
 
-private class AmountFormat(private val currencySymbol: String, private val locale: Locale, private val hidden: Boolean) {
+private class AmountFormat(val currencySymbol: String, private val locale: Locale, private val hidden: Boolean) {
     operator fun invoke(amount: Double): String =
         if (hidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", amount)}"
 }
