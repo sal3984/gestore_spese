@@ -359,20 +359,25 @@ private fun PagoFlexPlanCard(
                 )
                 Text(format(plan.totalAmount), style = MaterialTheme.typography.titleSmall)
             }
-            Text(
-                stringResource(R.string.installments_paid_progress, plan.paidCount, plan.installmentCount),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                plan.nextDueDate?.let { stringResource(R.string.card_statement_plan_remaining, format(plan.remaining), it.short()) }
-                    ?: stringResource(R.string.card_statement_plan_completed),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (plan.nextDueDate != null) {
-                TextButton(onClick = { editing = true }, contentPadding = PaddingValues(0.dp)) {
-                    Text(stringResource(R.string.edit))
+            // Modifica a destra delle righe di dettaglio: sotto, l'altezza minima del pulsante lasciava una fascia vuota
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.installments_paid_progress, plan.paidCount, plan.installmentCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        plan.nextDueDate?.let { stringResource(R.string.card_statement_plan_remaining, format(plan.remaining), it.short()) }
+                            ?: stringResource(R.string.card_statement_plan_completed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (plan.nextDueDate != null) {
+                    TextButton(onClick = { editing = true }) {
+                        Text(stringResource(R.string.edit))
+                    }
                 }
             }
         }

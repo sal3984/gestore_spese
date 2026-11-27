@@ -87,6 +87,28 @@ class CardStatementScreenTest {
     }
 
     @Test
+    fun editingAPlanStartsFromTheRemainingInstallmentsWithAFormattedAmount() {
+        compose.setContent {
+            CardStatementScreen(
+                statement = amexStatement(),
+                currencySymbol = "€",
+                locale = Locale.ITALY,
+                isAmountHidden = false,
+                onAlignSettlement = {},
+                onNavigateBack = {},
+            )
+        }
+
+        val edit = context.getString(R.string.edit)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(edit))
+        compose.onNodeWithText(edit).performClick()
+
+        // 500 restanti su 5 rate: 100 al mese, con i decimali della lingua e non "100.0"
+        val perMonth = String.format(Locale.getDefault(), "%.2f", 100.0)
+        compose.onNodeWithText(context.getString(R.string.amex_installment_per_month, perMonth, "€")).assertIsDisplayed()
+    }
+
+    @Test
     fun theBackArrowLeavesTheStatement() {
         var back = 0
         show(onBack = { back++ })

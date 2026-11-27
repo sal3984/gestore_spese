@@ -65,7 +65,7 @@ fun AmexInstallmentSetupDialog(
         }
         Mode.FIXED_DURATION -> {
             parsedDuration?.takeIf { it > 0 }?.let {
-                stringResource(R.string.amex_installment_per_month, (totalAmount / it).roundTo2().toString(), currencySymbol)
+                stringResource(R.string.amex_installment_per_month, (totalAmount / it).roundTo2().toDisplayString(), currencySymbol)
             } ?: ""
         }
     }
