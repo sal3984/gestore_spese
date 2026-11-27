@@ -10,6 +10,7 @@ import com.expense.management.data.TransactionEntity
 import com.expense.management.data.isCycleSettlement
 import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.PaymentProvider
+import java.time.LocalDate
 
 class GetBackupDataUseCase(private val repository: ExpenseRepository) {
     suspend operator fun invoke(): BackupData = repository.withTransaction {
@@ -28,7 +29,8 @@ class GetBackupDataUseCase(private val repository: ExpenseRepository) {
             billingCycles = repository.getAllBillingCycles(),
             installmentPlans = repository.getAllInstallmentPlans(),
             installmentScheduledPayments = repository.getAllInstallmentScheduledPayments(),
-            amexStatements = repository.getAllAmexStatements(),
+            // Dalla v3 gli estratti Amex sono cicli: viaggiano in billingCycles
+            amexStatements = null,
             amexPagoFlexPlans = repository.getAllAmexPagoFlexPlans(),
             amexScheduledPayments = repository.getAllAmexScheduledPaymentsList(),
             amexPlanChanges = repository.getAllAmexPlanChanges(),
@@ -41,6 +43,7 @@ class GetBackupDataUseCase(private val repository: ExpenseRepository) {
 class RestoreDataUseCase(
     private val repository: ExpenseRepository,
     private val assignBillingCycle: AssignBillingCycleUseCase = AssignBillingCycleUseCase(repository),
+    private val today: () -> LocalDate = { LocalDate.now() },
 ) {
     /**
      * Sostituisce tutti i dati con quelli del backup, in una sola transazione: se una scrittura
@@ -73,7 +76,15 @@ class RestoreDataUseCase(
         // Backup v1: niente cicli, si ricalcolano in fondo. Dalla v2 tornano con il loro stato e addebito
         val cycles = backupData.billingCycles.orEmpty().filter { it.paymentMethodId in methodIds }
         cycles.forEach { repository.insertBillingCycle(it) }
-        val cycleIds = cycles.map { it.id }.toSet()
+        // Backup v2: gli estratti Amex diventano cicli come nella migration 24->25, e piani e revolving li seguono
+        val statementToCycle = backupData.amexStatements.orEmpty()
+            .filter { it.paymentMethodId in methodIds }
+            .associate { statement ->
+                val cycle = BillingCycleEntity.fromAmexStatement(statement, today())
+                repository.insertBillingCycle(cycle)
+                statement.id to cycle.id
+            }
+        val cycleIds = cycles.map { it.id }.toSet() + statementToCycle.values
         val transactions = backupData.transactions.orEmpty().map { tx ->
             if (tx.billingCycleId in cycleIds) tx else tx.copy(billingCycleId = null)
         }
@@ -81,16 +92,17 @@ class RestoreDataUseCase(
         repository.insertAllCategories(backupData.categories.orEmpty())
 
         val transactionIds = transactions.map { it.id }.toSet()
-        val statements = backupData.amexStatements.orEmpty().filter { it.paymentMethodId in methodIds }
-        statements.forEach { repository.insertAmexStatement(it) }
-        val statementIds = statements.map { it.id }.toSet()
         val pagoFlexPlans = backupData.amexPagoFlexPlans.orEmpty()
-            .filter { it.statementId in statementIds && it.transactionId in transactionIds }
+            .map { it.copy(statementId = statementToCycle[it.statementId] ?: it.statementId) }
+            .filter { it.statementId in cycleIds && it.transactionId in transactionIds }
         pagoFlexPlans.forEach { repository.insertAmexPagoFlexPlan(it) }
         val pagoFlexPlanIds = pagoFlexPlans.map { it.id }.toSet()
         repository.insertAmexScheduledPayments(backupData.amexScheduledPayments.orEmpty().filter { it.planId in pagoFlexPlanIds })
         backupData.amexPlanChanges.orEmpty().filter { it.planId in pagoFlexPlanIds }.forEach { repository.insertAmexPlanChange(it) }
-        backupData.amexRevolvingStates.orEmpty().filter { it.statementId in statementIds }.forEach { repository.insertAmexRevolvingState(it) }
+        backupData.amexRevolvingStates.orEmpty()
+            .map { it.copy(statementId = statementToCycle[it.statementId] ?: it.statementId) }
+            .filter { it.statementId in cycleIds }
+            .forEach { repository.insertAmexRevolvingState(it) }
 
         val installmentPlans = backupData.installmentPlans.orEmpty().filter { it.paymentMethodId in methodIds }
         installmentPlans.forEach { repository.insertInstallmentPlan(it) }

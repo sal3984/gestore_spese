@@ -71,7 +71,11 @@ interface BillingCycleDao {
     @Query("SELECT * FROM billing_cycles WHERE status = 'OPEN' AND closingDate < :today")
     suspend fun getCyclesToClose(today: String): List<BillingCycleEntity>
 
-    @Query("SELECT * FROM billing_cycles WHERE status = 'CLOSED' AND dueDate <= :today ORDER BY dueDate")
+    // I cicli Amex restano al pagamento Amex esistente finche' l'addebito unico non li copre (Fase 3, passo 3.4)
+    @Query(
+        "SELECT * FROM billing_cycles WHERE status = 'CLOSED' AND dueDate <= :today " +
+            "AND paymentMethodId NOT IN (SELECT id FROM payment_methods WHERE provider = 'CREDIT_CARD_AMEX') ORDER BY dueDate",
+    )
     suspend fun getCyclesToSettle(today: String): List<BillingCycleEntity>
 
     @Query("UPDATE billing_cycles SET status = :status WHERE id = :cycleId")

@@ -90,6 +90,35 @@ data class BillingCycleEntity(
                 paymentMode = CyclePaymentMode.SALDO.name,
             )
         }
+
+        /**
+         * Ciclo equivalente a un estratto Amex di prima della v25: stessa carta e mese, date dello estratto,
+         * scelta di pagamento e residuo revolving conservati. Stato come [forPurchase] (si parte da ora: niente
+         * addebiti retroattivi), salvo l'estratto gia' chiuso che resta PAID. Usato dalla migration 24->25, dal
+         * ripristino dei backup v2 e dalla vista temporanea AmexStatementEntity.
+         */
+        fun fromAmexStatement(statement: AmexStatementEntity, today: LocalDate): BillingCycleEntity {
+            val closing = runCatching { LocalDate.parse(statement.closingDate) }.getOrNull()
+            val due = runCatching { LocalDate.parse(statement.paymentDueDate) }.getOrNull()
+            val status = when {
+                statement.isClosed -> CycleStatus.PAID
+                due != null && !today.isBefore(due) -> CycleStatus.PAID
+                closing != null && today.isAfter(closing) -> CycleStatus.CLOSED
+                else -> CycleStatus.OPEN
+            }
+            val mode = CyclePaymentMode.safeValueOf(statement.paymentMode) ?: CyclePaymentMode.SALDO
+            return BillingCycleEntity(
+                id = idFor(statement.paymentMethodId, statement.statementMonth),
+                paymentMethodId = statement.paymentMethodId,
+                cycleMonth = statement.statementMonth,
+                closingDate = statement.closingDate,
+                dueDate = statement.paymentDueDate,
+                status = status.name,
+                paymentMode = mode.name,
+                chosenAmount = statement.paymentAmount.takeIf { mode != CyclePaymentMode.SALDO },
+                carriedForward = statement.revolvingBalance.takeIf { it > 0.0 },
+            )
+        }
     }
 }
 

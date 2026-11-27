@@ -9,43 +9,39 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface AmexDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertStatement(statement: AmexStatementEntity)
+    // Estratti Amex (vista su billing_cycles dalla v25): l'inserimento passa da BillingCycleDao.insertCycle
 
-    @Query("SELECT * FROM amex_statements")
+    @Query("$STATEMENT_VIEW ORDER BY c.cycleMonth DESC")
     suspend fun getAllStatements(): List<AmexStatementEntity>
 
-    @Query("SELECT * FROM amex_statements WHERE paymentMethodId = :paymentMethodId AND statementMonth = :month LIMIT 1")
+    @Query("$STATEMENT_VIEW AND c.paymentMethodId = :paymentMethodId AND c.cycleMonth = :month LIMIT 1")
     suspend fun getStatementByMonth(paymentMethodId: String, month: String): AmexStatementEntity?
 
-    @Query("SELECT * FROM amex_statements WHERE id = :statementId LIMIT 1")
+    @Query("$STATEMENT_VIEW AND c.id = :statementId LIMIT 1")
     suspend fun getStatementById(statementId: String): AmexStatementEntity?
 
-    @Query("SELECT * FROM amex_statements WHERE paymentMethodId = :paymentMethodId AND isClosed = 0 ORDER BY statementMonth DESC LIMIT 1")
+    @Query("$STATEMENT_VIEW AND c.paymentMethodId = :paymentMethodId AND c.status != 'PAID' ORDER BY c.cycleMonth DESC LIMIT 1")
     suspend fun getOpenStatementForCard(paymentMethodId: String): AmexStatementEntity?
 
-    @Query("SELECT * FROM amex_statements WHERE paymentMethodId = :paymentMethodId ORDER BY statementMonth DESC")
+    @Query("$STATEMENT_VIEW AND c.paymentMethodId = :paymentMethodId ORDER BY c.cycleMonth DESC")
     fun getStatementsForCardFlow(paymentMethodId: String): Flow<List<AmexStatementEntity>>
 
-    @Query("SELECT * FROM amex_statements WHERE isClosed = 0 ORDER BY statementMonth DESC")
+    @Query("$STATEMENT_VIEW AND c.status != 'PAID' ORDER BY c.cycleMonth DESC")
     suspend fun getNonClosedStatements(): List<AmexStatementEntity>
 
-    @Query("SELECT * FROM amex_statements ORDER BY statementMonth DESC")
+    @Query("$STATEMENT_VIEW ORDER BY c.cycleMonth DESC")
     fun getAllStatementsFlow(): Flow<List<AmexStatementEntity>>
 
-    @Query("UPDATE amex_statements SET isClosed = 1 WHERE id = :statementId")
+    @Query("UPDATE billing_cycles SET status = 'PAID' WHERE id = :statementId")
     suspend fun closeStatement(statementId: String)
 
-    @Query("UPDATE amex_statements SET totalExpenses = totalExpenses + :amount WHERE id = :statementId")
-    suspend fun addExpenseToStatement(statementId: String, amount: Double)
-
-    @Query("UPDATE amex_statements SET totalPagoflex = totalPagoflex + :amount WHERE id = :statementId")
-    suspend fun addPagoflexToStatement(statementId: String, amount: Double)
-
-    @Query("UPDATE amex_statements SET paymentMode = :mode, paymentAmount = :amount WHERE id = :statementId")
+    @Query(
+        "UPDATE billing_cycles SET paymentMode = :mode, " +
+            "chosenAmount = CASE WHEN :mode = 'SALDO' THEN NULL ELSE :amount END WHERE id = :statementId",
+    )
     suspend fun updateStatementPayment(statementId: String, mode: String, amount: Double)
 
-    @Query("DELETE FROM amex_statements WHERE id = :statementId")
+    @Query("DELETE FROM billing_cycles WHERE id = :statementId")
     suspend fun deleteStatement(statementId: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -54,7 +50,7 @@ interface AmexDao {
     @Query("SELECT * FROM amex_pagoflex_plans WHERE id = :planId LIMIT 1")
     suspend fun getPagoFlexPlanById(planId: String): AmexPagoFlexPlanEntity?
 
-    @Query("SELECT * FROM amex_pagoflex_plans WHERE statementId = :statementId ORDER BY startDate ASC")
+    @Query("SELECT * FROM amex_pagoflex_plans WHERE cycleId = :statementId ORDER BY startDate ASC")
     suspend fun getPagoFlexPlansForStatement(statementId: String): List<AmexPagoFlexPlanEntity>
 
     @Query("SELECT * FROM amex_pagoflex_plans ORDER BY startDate ASC")
@@ -63,13 +59,13 @@ interface AmexDao {
     @Query("SELECT * FROM amex_pagoflex_plans ORDER BY startDate ASC")
     fun getAllPagoFlexPlansFlow(): Flow<List<AmexPagoFlexPlanEntity>>
 
-    @Query("SELECT * FROM amex_pagoflex_plans WHERE statementId = :statementId ORDER BY startDate ASC")
+    @Query("SELECT * FROM amex_pagoflex_plans WHERE cycleId = :statementId ORDER BY startDate ASC")
     fun getPagoFlexPlansForStatementFlow(statementId: String): Flow<List<AmexPagoFlexPlanEntity>>
 
     @Query("SELECT * FROM amex_pagoflex_plans WHERE transactionId = :transactionId LIMIT 1")
     suspend fun getPagoFlexPlanByTransaction(transactionId: String): AmexPagoFlexPlanEntity?
 
-    @Query("SELECT afp.* FROM amex_pagoflex_plans afp INNER JOIN amex_statements afs ON afp.statementId = afs.id WHERE afs.paymentMethodId = :paymentMethodId ORDER BY afp.startDate ASC")
+    @Query("SELECT afp.* FROM amex_pagoflex_plans afp INNER JOIN billing_cycles c ON afp.cycleId = c.id WHERE c.paymentMethodId = :paymentMethodId ORDER BY afp.startDate ASC")
     suspend fun getPagoFlexPlansForPaymentMethod(paymentMethodId: String): List<AmexPagoFlexPlanEntity>
 
     @Query("UPDATE amex_pagoflex_plans SET paidCount = :paidCount WHERE id = :planId")
@@ -84,7 +80,7 @@ interface AmexDao {
         initialInstallmentAmount: Double?,
     )
 
-    @Query("DELETE FROM amex_pagoflex_plans WHERE statementId = :statementId")
+    @Query("DELETE FROM amex_pagoflex_plans WHERE cycleId = :statementId")
     suspend fun deletePagoFlexPlansForStatement(statementId: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -151,18 +147,35 @@ interface AmexDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRevolvingState(state: AmexRevolvingStateEntity)
 
-    @Query("SELECT * FROM amex_revolving_balances WHERE statementId = :statementId LIMIT 1")
+    @Query("SELECT * FROM amex_revolving_balances WHERE cycleId = :statementId LIMIT 1")
     suspend fun getRevolvingStateForStatement(statementId: String): AmexRevolvingStateEntity?
 
-    @Query("SELECT * FROM amex_revolving_balances ORDER BY statementId ASC")
+    @Query("SELECT * FROM amex_revolving_balances ORDER BY cycleId ASC")
     suspend fun getAllRevolvingStates(): List<AmexRevolvingStateEntity>
 
-    @Query("SELECT * FROM amex_revolving_balances ORDER BY statementId ASC")
+    @Query("SELECT * FROM amex_revolving_balances ORDER BY cycleId ASC")
     fun getAllRevolvingStatesFlow(): Flow<List<AmexRevolvingStateEntity>>
 
-    @Query("UPDATE amex_revolving_balances SET carriedForwardDebt = :debt, interestCharged = :interest WHERE statementId = :statementId")
+    @Query("UPDATE amex_revolving_balances SET carriedForwardDebt = :debt, interestCharged = :interest WHERE cycleId = :statementId")
     suspend fun updateRevolvingBalance(statementId: String, debt: Double, interest: Double)
 
-    @Query("DELETE FROM amex_revolving_balances WHERE statementId = :statementId")
+    @Query("DELETE FROM amex_revolving_balances WHERE cycleId = :statementId")
     suspend fun deleteRevolvingStateForStatement(statementId: String)
+
+    companion object {
+        /**
+         * Cicli delle carte Amex nella forma del vecchio amex_statements. totalExpenses = spese del ciclo,
+         * totalPagoflex = acquisti del ciclo spostati su PagoFlex: calcolati, non piu' contatori.
+         * Va completata con AND/ORDER BY.
+         */
+        const val STATEMENT_VIEW =
+            "SELECT c.id AS id, c.paymentMethodId AS paymentMethodId, c.cycleMonth AS statementMonth, " +
+                "(SELECT COALESCE(SUM(t.amount), 0) FROM transactions t WHERE t.billingCycleId = c.id AND t.type = 'expense') AS totalExpenses, " +
+                "(SELECT COALESCE(SUM(pl.totalAmount), 0) FROM amex_pagoflex_plans pl WHERE pl.cycleId = c.id) AS totalPagoflex, " +
+                "COALESCE(c.carriedForward, 0) AS revolvingBalance, c.paymentMode AS paymentMode, " +
+                "COALESCE(c.chosenAmount, 0) AS paymentAmount, c.closingDate AS closingDate, c.dueDate AS paymentDueDate, " +
+                "CASE WHEN c.status = 'PAID' THEN 1 ELSE 0 END AS isClosed " +
+                "FROM billing_cycles c INNER JOIN payment_methods pm ON pm.id = c.paymentMethodId " +
+                "WHERE pm.provider = 'CREDIT_CARD_AMEX'"
+    }
 }

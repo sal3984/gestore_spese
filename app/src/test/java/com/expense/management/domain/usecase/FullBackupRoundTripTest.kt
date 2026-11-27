@@ -86,12 +86,33 @@ class FullBackupRoundTripTest {
         val backup = GetBackupDataUseCase(from)()
         val to = repository(target)
 
-        // Backup scritto a mano o troncato: l'estratto Amex manca, i suoi figli non hanno genitore
-        restore(to, backup.copy(amexStatements = emptyList()))
+        // Backup scritto a mano o troncato: il ciclo Amex manca, piano e revolving non hanno genitore
+        restore(to, backup.copy(billingCycles = backup.billingCycles.orEmpty().filter { it.paymentMethodId != "amex1" }))
 
         assertEquals(emptyList<AmexPagoFlexPlanEntity>(), to.getAllAmexPagoFlexPlans())
         assertEquals(emptyList<AmexRevolvingStateEntity>(), to.getAllAmexRevolvingStates())
         assertEquals(snapshot(from)["transactions"], snapshot(to)["transactions"])
+    }
+
+    @Test
+    fun aVersion2BackupWithAmexStatementsComesBackAsCycles() = runBlocking {
+        val from = repository(source)
+        populate(from)
+        val current = GetBackupDataUseCase(from)()
+        val statement = requireNotNull(from.getAmexStatementById("amex1:2025-05"))
+        // Forma v2: l'estratto aveva un id suo e piano e revolving puntavano a quello, non al ciclo
+        val v2 = current.copy(
+            version = 2,
+            billingCycles = current.billingCycles.orEmpty().filter { it.paymentMethodId != "amex1" },
+            amexStatements = listOf(statement.copy(id = "old-uuid")),
+            amexPagoFlexPlans = current.amexPagoFlexPlans.orEmpty().map { it.copy(statementId = "old-uuid") },
+            amexRevolvingStates = current.amexRevolvingStates.orEmpty().map { it.copy(statementId = "old-uuid") },
+        )
+        val to = repository(target)
+
+        restore(to, Gson().fromJson(Gson().toJson(v2), BackupData::class.java))
+
+        assertEquals(snapshot(from), snapshot(to))
     }
 
     private suspend fun restore(repository: ExpenseRepository, backup: BackupData) {
@@ -154,13 +175,13 @@ class FullBackupRoundTripTest {
 
         repository.insertAmexStatement(
             AmexStatementEntity(
-                id = "st1", paymentMethodId = "amex1", statementMonth = "2025-05", totalExpenses = 600.0, totalPagoflex = 600.0,
+                id = "amex1:2025-05", paymentMethodId = "amex1", statementMonth = "2025-05", totalExpenses = 600.0, totalPagoflex = 600.0,
                 paymentMode = "PAGOFLEX", paymentAmount = 0.0, closingDate = "2025-05-25", paymentDueDate = "2025-06-10", isClosed = true,
             ),
         )
         repository.insertAmexPagoFlexPlan(
             AmexPagoFlexPlanEntity(
-                id = "pf1", statementId = "st1", transactionId = "amexBuy", totalAmount = 600.0, installmentCount = 6,
+                id = "pf1", statementId = "amex1:2025-05", transactionId = "amexBuy", totalAmount = 600.0, installmentCount = 6,
                 installmentAmount = 100.0, paidCount = 1, startDate = "2025-06-10", planType = "FIXED_AMOUNT", initialInstallmentAmount = 100.0,
             ),
         )
@@ -174,7 +195,7 @@ class FullBackupRoundTripTest {
             ),
         )
         repository.insertAmexRevolvingState(
-            AmexRevolvingStateEntity(id = "rv1", statementId = "st1", carriedForwardDebt = 50.0, interestCharged = 2.5, interestRate = 0.15, userPaymentChoice = "MINIMUM", paymentAmount = 20.0),
+            AmexRevolvingStateEntity(id = "rv1", statementId = "amex1:2025-05", carriedForwardDebt = 50.0, interestCharged = 2.5, interestRate = 0.15, userPaymentChoice = "MINIMUM", paymentAmount = 20.0),
         )
 
         repository.insertInstallmentPlan(

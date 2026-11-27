@@ -17,7 +17,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 internal const val DATABASE_NAME = "spese_db_v6"
-internal const val DATABASE_VERSION = 24
+internal const val DATABASE_VERSION = 25
 
 @Database(
     entities = [
@@ -33,7 +33,6 @@ internal const val DATABASE_VERSION = 24
         DebitCardDetailEntity::class,
         CreditCardInstallmentPlanEntity::class,
         InstallmentScheduledPaymentEntity::class,
-        AmexStatementEntity::class,
         AmexPagoFlexPlanEntity::class,
         AmexPagoFlexScheduledPaymentEntity::class,
         AmexPagoFlexPlanChangeEntity::class,
@@ -616,6 +615,166 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Amex sui cicli di fatturazione: ogni estratto diventa un ciclo ([BillingCycleEntity.fromAmexStatement]),
+         * gli acquisti Amex vengono assegnati ai cicli, piani PagoFlex e revolving puntano al ciclo (colonna
+         * cycleId, FK su billing_cycles) e amex_statements sparisce, con i suoi contatori.
+         */
+        fun migration24To25(today: LocalDate = LocalDate.now()): Migration = object : Migration(24, 25) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val statementToCycle = convertAmexStatements(db, today)
+                backfillAmexBillingCycles(db, today)
+
+                db.execSQL("CREATE TEMP TABLE `statement_cycle_map` (`statementId` TEXT PRIMARY KEY NOT NULL, `cycleId` TEXT NOT NULL)")
+                statementToCycle.forEach { (statementId, cycleId) ->
+                    db.execSQL("INSERT INTO `statement_cycle_map` (`statementId`, `cycleId`) VALUES (?, ?)", arrayOf(statementId, cycleId))
+                }
+                // Ricreare la tabella dei piani cancellerebbe a cascata rate e modifiche se le foreign key sono
+                // attive: si mettono da parte e si rimettono dopo
+                db.execSQL("CREATE TEMP TABLE `saved_amex_scheduled` AS SELECT * FROM `amex_pagoflex_scheduled_payments`")
+                db.execSQL("CREATE TEMP TABLE `saved_amex_plan_changes` AS SELECT * FROM `amex_pagoflex_plan_changes`")
+
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `amex_pagoflex_plans_new` (`id` TEXT NOT NULL, `cycleId` TEXT NOT NULL, " +
+                        "`transactionId` TEXT NOT NULL, `totalAmount` REAL NOT NULL, `installmentCount` INTEGER NOT NULL, " +
+                        "`installmentAmount` REAL NOT NULL, `paidCount` INTEGER NOT NULL, `startDate` TEXT NOT NULL, " +
+                        "`planType` TEXT NOT NULL, `initialInstallmentAmount` REAL, PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`cycleId`) REFERENCES `billing_cycles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                        "FOREIGN KEY(`transactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+                db.execSQL(
+                    "INSERT INTO `amex_pagoflex_plans_new` SELECT p.`id`, m.`cycleId`, p.`transactionId`, p.`totalAmount`, " +
+                        "p.`installmentCount`, p.`installmentAmount`, p.`paidCount`, p.`startDate`, p.`planType`, p.`initialInstallmentAmount` " +
+                        "FROM `amex_pagoflex_plans` p INNER JOIN `statement_cycle_map` m ON m.`statementId` = p.`statementId`",
+                )
+                db.execSQL("DROP TABLE `amex_pagoflex_plans`")
+                db.execSQL("ALTER TABLE `amex_pagoflex_plans_new` RENAME TO `amex_pagoflex_plans`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_amex_pagoflex_plans_cycleId` ON `amex_pagoflex_plans` (`cycleId`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_amex_pagoflex_plans_transactionId` ON `amex_pagoflex_plans` (`transactionId`)")
+                db.execSQL("DELETE FROM `amex_pagoflex_scheduled_payments`")
+                db.execSQL(
+                    "INSERT INTO `amex_pagoflex_scheduled_payments` SELECT * FROM `saved_amex_scheduled` " +
+                        "WHERE `planId` IN (SELECT `id` FROM `amex_pagoflex_plans`)",
+                )
+                db.execSQL("DELETE FROM `amex_pagoflex_plan_changes`")
+                db.execSQL(
+                    "INSERT INTO `amex_pagoflex_plan_changes` SELECT * FROM `saved_amex_plan_changes` " +
+                        "WHERE `planId` IN (SELECT `id` FROM `amex_pagoflex_plans`)",
+                )
+
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `amex_revolving_balances_new` (`id` TEXT NOT NULL, `cycleId` TEXT NOT NULL, " +
+                        "`carriedForwardDebt` REAL NOT NULL, `interestCharged` REAL NOT NULL, `interestRate` REAL NOT NULL, " +
+                        "`userPaymentChoice` TEXT NOT NULL, `paymentAmount` REAL NOT NULL, PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`cycleId`) REFERENCES `billing_cycles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+                db.execSQL(
+                    "INSERT INTO `amex_revolving_balances_new` SELECT r.`id`, m.`cycleId`, r.`carriedForwardDebt`, " +
+                        "r.`interestCharged`, r.`interestRate`, r.`userPaymentChoice`, r.`paymentAmount` " +
+                        "FROM `amex_revolving_balances` r INNER JOIN `statement_cycle_map` m ON m.`statementId` = r.`statementId`",
+                )
+                db.execSQL("DROP TABLE `amex_revolving_balances`")
+                db.execSQL("ALTER TABLE `amex_revolving_balances_new` RENAME TO `amex_revolving_balances`")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_amex_revolving_balances_cycleId` ON `amex_revolving_balances` (`cycleId`)")
+
+                db.execSQL("DROP TABLE `amex_statements`")
+                db.execSQL("DROP TABLE `statement_cycle_map`")
+                db.execSQL("DROP TABLE `saved_amex_scheduled`")
+                db.execSQL("DROP TABLE `saved_amex_plan_changes`")
+            }
+        }
+
+        /** Un ciclo per ogni estratto Amex; restituisce id estratto -> id ciclo. */
+        private fun convertAmexStatements(db: SupportSQLiteDatabase, today: LocalDate): Map<String, String> {
+            val statementToCycle = linkedMapOf<String, String>()
+            db.query(
+                "SELECT `id`, `paymentMethodId`, `statementMonth`, `revolvingBalance`, `paymentMode`, `paymentAmount`, " +
+                    "`closingDate`, `paymentDueDate`, `isClosed` FROM `amex_statements`",
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val statement = AmexStatementEntity(
+                        id = cursor.getString(0),
+                        paymentMethodId = cursor.getString(1),
+                        statementMonth = cursor.getString(2),
+                        revolvingBalance = cursor.getDouble(3),
+                        paymentMode = cursor.getString(4),
+                        paymentAmount = cursor.getDouble(5),
+                        closingDate = cursor.getString(6),
+                        paymentDueDate = cursor.getString(7),
+                        isClosed = cursor.getInt(8) != 0,
+                    )
+                    val cycle = BillingCycleEntity.fromAmexStatement(statement, today)
+                    insertCycleIfMissing(db, cycle)
+                    statementToCycle[statement.id] = cycle.id
+                }
+            }
+            return statementToCycle
+        }
+
+        /**
+         * Acquisti Amex nei cicli, come per le carte a saldo. Con i giorni della carta configurati il ciclo si
+         * ricalcola dalla data d'acquisto (se coincide con un estratto convertito ne prende le date); senza giorni
+         * l'acquisto va nel primo estratto convertito che chiude in quella data o dopo.
+         */
+        private fun backfillAmexBillingCycles(db: SupportSQLiteDatabase, today: LocalDate) {
+            val calculateCycle = CalculateBillingCycleUseCase()
+            val cyclesByCard = mutableMapOf<String, MutableList<Triple<String, LocalDate, String>>>()
+            db.query(
+                "SELECT c.`id`, c.`paymentMethodId`, c.`closingDate`, c.`dueDate` FROM `billing_cycles` c " +
+                    "INNER JOIN `payment_methods` pm ON pm.`id` = c.`paymentMethodId` WHERE pm.`provider` = 'CREDIT_CARD_AMEX'",
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val closing = runCatching { LocalDate.parse(cursor.getString(2)) }.getOrNull() ?: continue
+                    cyclesByCard.getOrPut(cursor.getString(1)) { mutableListOf() } += Triple(cursor.getString(0), closing, cursor.getString(3))
+                }
+            }
+            val dueById = cyclesByCard.values.flatten().associate { it.first to it.third }.toMutableMap()
+            val assignments = mutableListOf<Array<Any>>()
+            db.query(
+                "SELECT t.id, t.date, " +
+                    "COALESCE(d1.paymentMethodId, d2.paymentMethodId), COALESCE(d1.cardType, d2.cardType), " +
+                    "COALESCE(d1.closingDay, d2.closingDay), COALESCE(d1.paymentDay, d2.paymentDay), t.type, t.categoryId " +
+                    "FROM `transactions` t " +
+                    "LEFT JOIN `credit_card_details` d1 ON d1.paymentMethodId = t.paymentMethodId " +
+                    "LEFT JOIN `credit_card_details` d2 ON d2.paymentMethodId = t.creditCardId " +
+                    "WHERE t.isCreditCard = 1 AND t.billingCycleId IS NULL",
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    if (cursor.isNull(2) || cursor.getString(3) != CreditCardType.AMEX_HYBRID.name) continue
+                    if (!BillingCycleEntity.belongsInCycle(cursor.getString(0), cursor.getString(6) == "expense", cursor.getString(7))) continue
+                    val purchaseDate = runCatching { LocalDate.parse(cursor.getString(1)) }.getOrNull() ?: continue
+                    val paymentMethodId = cursor.getString(2)
+                    val rules = CardCycleRules.fromCardDays(cursor.getInt(4), cursor.getInt(5))
+                    val cycleId = if (rules != null) {
+                        val cycle = BillingCycleEntity.forPurchase(paymentMethodId, calculateCycle.execute(purchaseDate, rules), today)
+                        if (cycle.id !in dueById) {
+                            insertCycleIfMissing(db, cycle)
+                            dueById[cycle.id] = cycle.dueDate
+                        }
+                        cycle.id
+                    } else {
+                        cyclesByCard[paymentMethodId].orEmpty()
+                            .filter { !it.second.isBefore(purchaseDate) }
+                            .minByOrNull { it.second }
+                            ?.first ?: continue
+                    }
+                    assignments += arrayOf(cycleId, dueById.getValue(cycleId), cursor.getString(0))
+                }
+            }
+            assignments.forEach { db.execSQL("UPDATE `transactions` SET `billingCycleId` = ?, `effectiveDate` = ? WHERE `id` = ?", it) }
+        }
+
+        private fun insertCycleIfMissing(db: SupportSQLiteDatabase, cycle: BillingCycleEntity) {
+            db.execSQL(
+                "INSERT OR IGNORE INTO `billing_cycles` (`id`, `paymentMethodId`, `cycleMonth`, `closingDate`, `dueDate`, " +
+                    "`status`, `paymentMode`, `chosenAmount`, `settlementTransactionId`, `carriedForward`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                arrayOf<Any?>(
+                    cycle.id, cycle.paymentMethodId, cycle.cycleMonth, cycle.closingDate, cycle.dueDate, cycle.status,
+                    cycle.paymentMode, cycle.chosenAmount, cycle.settlementTransactionId, cycle.carriedForward,
+                ),
+            )
+        }
+
         private fun backfillSaldoBillingCycles(db: SupportSQLiteDatabase, today: LocalDate) {
             val calculateCycle = CalculateBillingCycleUseCase()
             val cycles = linkedMapOf<String, BillingCycleEntity>()
@@ -690,7 +849,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         // Getter, non valore: le MIGRATION_* sono dichiarate in ordine sparso nel companion
         val ALL_MIGRATIONS: Array<Migration>
-            get() = arrayOf(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, migration23To24())
+            get() = arrayOf(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, migration23To24(), migration24To25())
 
         /**
          * Copia il file del DB prima che Room lo migri, come spese_db_v6.pre-v<versione>.bak.

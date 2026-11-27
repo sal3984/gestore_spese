@@ -241,6 +241,77 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
+    fun migration24To25_turnsAmexStatementsIntoCyclesAndKeepsPlansInstallmentsAndRevolving() {
+        helper.createDatabase(TEST_DB, 24).use { db ->
+            db.insertPaymentMethod("amex1", "CREDIT_CARD_AMEX")
+            db.execSQL("INSERT INTO credit_card_details (paymentMethodId, cardType, `limit`, closingDay, paymentDay) VALUES ('amex1', 'AMEX_HYBRID', 5000.0, 25, 10)")
+            db.insertStatementV24("stmt_apr", "amex1", "2025-04", "2025-04-25", "2025-05-10", closed = true)
+            db.insertStatementV24("stmt_jun", "amex1", "2025-06", "2025-06-25", "2025-07-10", mode = "FIXED", amount = 100.0, revolving = 40.0)
+            db.insertTransactionV23("p1", "2025-06-05", paymentMethodId = "amex1")
+            db.insertTransactionV23("p2", "2025-05-30", paymentMethodId = "amex1")
+            db.insertTransactionV23("p3", "2025-04-10", paymentMethodId = "amex1")
+            db.insertTransactionV23("p4", "2025-05-10", paymentMethodId = "amex1")
+            // Accredito generato dal vecchio pagamento Amex: non e' un acquisto, resta fuori dai cicli
+            db.insertTransactionV23("refund_old", "2025-05-10", type = "income", paymentMethodId = "amex1", categoryId = "credit_card_adjustment")
+            db.execSQL(
+                "INSERT INTO amex_pagoflex_plans (id, statementId, transactionId, totalAmount, installmentCount, installmentAmount, " +
+                    "paidCount, startDate, planType) VALUES ('pf1', 'stmt_jun', 'p1', 300.0, 3, 100.0, 1, '2025-07-10', 'FIXED_DURATION')",
+            )
+            db.insertAmexScheduledPayment("pf1_1", "pf1", 1, "2025-07-10", "PAID", null)
+            db.insertAmexScheduledPayment("pf1_2", "pf1", 2, "2025-08-10", "PENDING", null)
+            db.execSQL(
+                "INSERT INTO amex_pagoflex_plan_changes (id, planId, changedAt, previousInstallmentCount, newInstallmentCount, " +
+                    "previousInstallmentAmount, newInstallmentAmount, remainingDebtAtChange) VALUES ('ch1', 'pf1', '2025-06-10', 6, 3, 50.0, 100.0, 300.0)",
+            )
+            db.execSQL(
+                "INSERT INTO amex_revolving_balances (id, statementId, carriedForwardDebt, interestCharged, interestRate, userPaymentChoice, paymentAmount) " +
+                    "VALUES ('rv1', 'stmt_jun', 40.0, 1.5, 0.12, 'FIXED', 100.0)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(TEST_DB, 25, true, AppDatabase.migration24To25(today = LocalDate.of(2025, 6, 20))).use { db ->
+            assertEquals(
+                listOf(
+                    CycleRow("amex1:2025-04", "amex1", "2025-04", "2025-04-25", "2025-05-10", "PAID", "SALDO"),
+                    // Ciclo senza estratto ricalcolato dai giorni della carta: addebito gia' passato, nessun addebito retroattivo
+                    CycleRow("amex1:2025-05", "amex1", "2025-05", "2025-05-25", "2025-06-10", "PAID", "SALDO"),
+                    CycleRow("amex1:2025-06", "amex1", "2025-06", "2025-06-25", "2025-07-10", "OPEN", "FIXED"),
+                ),
+                db.cycleRows(),
+            )
+            assertEquals("100.0/40.0", db.stringValue("SELECT chosenAmount || '/' || carriedForward FROM billing_cycles WHERE id = 'amex1:2025-06'"))
+            assertEquals(
+                mapOf("p1" to "amex1:2025-06", "p2" to "amex1:2025-06", "p3" to "amex1:2025-04", "p4" to "amex1:2025-05"),
+                db.cycleAssignments(),
+            )
+            assertEquals("2025-07-10", db.stringValue("SELECT effectiveDate FROM transactions WHERE id = 'p2'"))
+            assertEquals("amex1:2025-06", db.stringValue("SELECT cycleId FROM amex_pagoflex_plans WHERE id = 'pf1'"))
+            assertEquals(2, db.intValue("SELECT COUNT(*) FROM amex_pagoflex_scheduled_payments WHERE planId = 'pf1'"))
+            assertEquals(1, db.intValue("SELECT COUNT(*) FROM amex_pagoflex_plan_changes WHERE planId = 'pf1'"))
+            assertEquals("amex1:2025-06", db.stringValue("SELECT cycleId FROM amex_revolving_balances WHERE id = 'rv1'"))
+            assertEquals(0, db.intValue("SELECT COUNT(*) FROM sqlite_master WHERE name = 'amex_statements'"))
+        }
+    }
+
+    @Test
+    fun migration24To25_withoutCardDaysPutsAPurchaseInTheFirstStatementClosingAfterIt() {
+        helper.createDatabase(TEST_DB, 24).use { db ->
+            db.insertPaymentMethod("amex2", "CREDIT_CARD_AMEX")
+            db.execSQL("INSERT INTO credit_card_details (paymentMethodId, cardType, `limit`, closingDay, paymentDay) VALUES ('amex2', 'AMEX_HYBRID', 5000.0, 0, 0)")
+            db.insertStatementV24("s_may", "amex2", "2025-05", "2025-05-28", "2025-06-15", closed = true)
+            db.insertStatementV24("s_jun", "amex2", "2025-06", "2025-06-28", "2025-07-15")
+            db.insertTransactionV23("q1", "2025-06-03", paymentMethodId = "amex2")
+            db.insertTransactionV23("q_late", "2025-07-02", paymentMethodId = "amex2")
+        }
+
+        helper.runMigrationsAndValidate(TEST_DB, 25, true, AppDatabase.migration24To25(today = LocalDate.of(2025, 6, 20))).use { db ->
+            // q_late chiude dopo l'ultimo estratto: resta senza ciclo finche' la carta non ha i giorni
+            assertEquals(mapOf("q1" to "amex2:2025-06"), db.cycleAssignments())
+            assertEquals("2025-07-15", db.stringValue("SELECT effectiveDate FROM transactions WHERE id = 'q1'"))
+        }
+    }
+
+    @Test
     fun allMigrationsFromOldestExportedSchema_matchTheCurrentRoomSchema() {
         helper.createDatabase(TEST_DB, OLDEST_EXPORTED_VERSION).close()
 
@@ -347,6 +418,24 @@ class AppDatabaseMigrationTest {
         execSQL(
             "INSERT INTO credit_card_details (paymentMethodId, cardType, `limit`, closingDay, paymentDay) VALUES (?, ?, 3000.0, ?, ?)",
             arrayOf<Any>(id, cardType, closingDay, paymentDay),
+        )
+    }
+
+    private fun SupportSQLiteDatabase.insertStatementV24(
+        id: String,
+        paymentMethodId: String,
+        month: String,
+        closingDate: String,
+        dueDate: String,
+        mode: String = "SALDO",
+        amount: Double = 0.0,
+        revolving: Double = 0.0,
+        closed: Boolean = false,
+    ) {
+        execSQL(
+            "INSERT INTO amex_statements (id, paymentMethodId, statementMonth, totalExpenses, totalPagoflex, revolvingBalance, " +
+                "paymentMode, paymentAmount, closingDate, paymentDueDate, isClosed) VALUES (?, ?, ?, 999.0, 999.0, ?, ?, ?, ?, ?, ?)",
+            arrayOf<Any>(id, paymentMethodId, month, revolving, mode, amount, closingDate, dueDate, if (closed) 1 else 0),
         )
     }
 

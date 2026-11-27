@@ -3,7 +3,8 @@ package com.expense.management.data
 /**
  * Contenuto del backup JSON. version assente = backup v1 (prima di C4a): solo transazioni,
  * categorie e metodi di pagamento; i cicli si ricalcolano al ripristino.
- * Dalla v2 ci sono tutte le tabelle, cicli compresi.
+ * Dalla v2 ci sono tutte le tabelle, cicli compresi. Dalla v3 (DB v25) gli estratti Amex sono cicli:
+ * amexStatements resta solo per leggere i backup v2, e piani PagoFlex e revolving puntano al ciclo.
  */
 data class BackupData(
     val transactions: List<TransactionEntity>?,
@@ -28,6 +29,6 @@ data class BackupData(
     val currencyRates: List<CurrencyRate>? = null,
 ) {
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
     }
 }

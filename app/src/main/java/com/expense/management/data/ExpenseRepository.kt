@@ -249,8 +249,9 @@ class ExpenseRepository(
     }
 
     // AMEX Statements
-    suspend fun insertAmexStatement(statement: AmexStatementEntity) {
-        amexDao.insertStatement(statement)
+    /** Dalla v25 un estratto Amex e' un ciclo: si salva in billing_cycles con id "<carta>:<mese>". */
+    suspend fun insertAmexStatement(statement: AmexStatementEntity, today: LocalDate = LocalDate.now()) {
+        billingCycleDao.insertCycle(BillingCycleEntity.fromAmexStatement(statement, today))
     }
 
     suspend fun getAmexStatementByMonth(paymentMethodId: String, month: String): AmexStatementEntity? =
@@ -281,14 +282,6 @@ class ExpenseRepository(
 
     suspend fun closeAmexStatement(statementId: String) {
         amexDao.closeStatement(statementId)
-    }
-
-    suspend fun addExpenseToAmexStatement(statementId: String, amount: Double) {
-        amexDao.addExpenseToStatement(statementId, amount)
-    }
-
-    suspend fun addPagoflexToAmexStatement(statementId: String, amount: Double) {
-        amexDao.addPagoflexToStatement(statementId, amount)
     }
 
     suspend fun updateAmexStatementPayment(statementId: String, mode: String, amount: Double) {
