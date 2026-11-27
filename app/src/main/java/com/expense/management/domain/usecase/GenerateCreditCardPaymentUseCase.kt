@@ -1,5 +1,6 @@
 package com.expense.management.domain.usecase
 
+import com.expense.management.data.CARD_LIMIT_RESTORE_SUFFIX
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.domain.model.ActiveCreditCard
@@ -52,7 +53,7 @@ class GenerateCreditCardPaymentUseCase(private val labels: TransactionLabels = T
         )
 
         val creditRestoration = TransactionEntity(
-            id = "${baseId}_restore",
+            id = "$baseId$CARD_LIMIT_RESTORE_SUFFIX",
             date = dateStr,
             description = labels.limitRestore(card.name),
             amount = paymentAmount,

@@ -14,6 +14,7 @@ import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.data.isCycleSettlement
 import com.expense.management.data.toData
+import com.expense.management.data.withoutCardRepayments
 import com.expense.management.domain.model.ActiveCreditCard
 import com.expense.management.domain.model.AmexInstallmentStrategy
 import com.expense.management.domain.model.AppLockTimer
@@ -131,7 +132,7 @@ class ExpenseViewModel(
         repository.allTransactions,
         reportRangeState,
     ) { allTx, (start, end) ->
-        allTx.filter { tx ->
+        allTx.withoutCardRepayments().filter { tx ->
             !tx.isCycleSettlement && try {
                 val date = LocalDate.parse(tx.effectiveDate)
                 !date.isBefore(start.atDay(1)) && !date.isAfter(end.atEndOfMonth())
@@ -477,7 +478,7 @@ class ExpenseViewModel(
     }
 
     suspend fun getExpensesForExport(): List<TransactionEntity> =
-        repository.getAllTransactionsList().filter { it.type == TransactionType.EXPENSE && !it.isCycleSettlement }
+        repository.getAllTransactionsList().withoutCardRepayments().filter { it.type == TransactionType.EXPENSE && !it.isCycleSettlement }
 
     suspend fun getAllCategoryForExport(): List<CategoryEntity> = repository.getAllCategories() + CATEGORIES.map { CategoryEntity(it.id, it.labelIn(defaultCategoryNames), it.icon, it.type.toData()) }
 
