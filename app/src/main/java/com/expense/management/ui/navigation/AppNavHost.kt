@@ -542,8 +542,8 @@ fun AppNavHost(
                     onSaveInstallment = { transaction ->
                         creditCardViewModel.saveTransactionWithInstallmentPlan(transaction)
                     },
-                    onCreatePagoFlexPlan = { purchase, installmentCount, startDate ->
-                        amexViewModel.onAction(AmexUiAction.AddPagoFlex(purchase, installmentCount, startDate))
+                    onCreatePagoFlexPlan = { purchase, installmentCount ->
+                        amexViewModel.onAction(AmexUiAction.AddPagoFlex(purchase, installmentCount))
                     },
                 )
             }

@@ -56,7 +56,7 @@ class AmexSettlementTest {
         )
         // Giugno: 300 di spese normali e un televisore da 600 su PagoFlex in 6 rate da 100 da luglio
         save(purchase("groceries", "2025-06-05", 300.0))
-        pagoFlex(purchase("tv", "2025-06-12", 600.0), installmentCount = 6, startDate = "2025-07-10")
+        pagoFlex(purchase("tv", "2025-06-12", 600.0), installmentCount = 6)
     }
 
     @After
@@ -171,9 +171,9 @@ class AmexSettlementTest {
         SaveTransactionUseCase(repository, AssignBillingCycleUseCase(repository) { today })(transaction)
     }
 
-    private suspend fun pagoFlex(purchase: TransactionEntity, installmentCount: Int, startDate: String) {
+    private suspend fun pagoFlex(purchase: TransactionEntity, installmentCount: Int) {
         val save = SaveTransactionUseCase(repository, AssignBillingCycleUseCase(repository) { today })
-        CreatePagoFlexPurchaseUseCase(repository, save) { today }(purchase, installmentCount, startDate)
+        CreatePagoFlexPurchaseUseCase(repository, save) { today }(purchase, installmentCount)
     }
 
     private suspend fun installment(dueDate: String) =

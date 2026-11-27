@@ -15,7 +15,8 @@ import java.util.UUID
  * Acquisto Amex messo subito su PagoFlex: l'acquisto si salva nel suo ciclo e il piano lo **marca**, puntando
  * a quel ciclo. L'importo resta una volta sola tra le spese del ciclo; il dovuto lo toglie e aggiunge le rate
  * ([CalculateAmexCycleDueUseCase]). Acquisto e piano in un'unica transazione: il piano non nasce mai senza
- * l'acquisto a cui punta.
+ * l'acquisto a cui punta. La prima rata scade con l'addebito del ciclo dell'acquisto, come sull'estratto Amex:
+ * mai prima che quel ciclo chiuda.
  *
  * Una carta senza giorni di chiusura e addebito non assegna cicli: il piano va sull'estratto del mese
  * dell'acquisto, creato se manca, come prima della v25.
@@ -25,16 +26,17 @@ class CreatePagoFlexPurchaseUseCase(
     private val saveTransaction: SaveTransactionUseCase = SaveTransactionUseCase(repository),
     private val today: () -> LocalDate = { LocalDate.now() },
 ) {
-    suspend operator fun invoke(purchase: TransactionEntity, installmentCount: Int, startDate: String): AmexPagoFlexPlanEntity =
+    suspend operator fun invoke(purchase: TransactionEntity, installmentCount: Int): AmexPagoFlexPlanEntity =
         repository.withTransaction {
             saveTransaction(purchase)
             val cycleId = repository.getTransactionById(purchase.id)?.billingCycleId ?: monthStatementFor(purchase)
+            val cycle = requireNotNull(repository.getBillingCycleById(cycleId)) { "ciclo $cycleId mancante" }
             val (plan, payments) = CreateAmexInstallmentPlanUseCase().execute(
                 planId = UUID.randomUUID().toString(),
                 cycleId = cycleId,
                 transactionId = purchase.id,
                 totalAmount = purchase.amount,
-                startDate = startDate,
+                startDate = cycle.dueDate,
                 strategy = AmexInstallmentStrategy.FixedDuration(installmentCount),
             )
             repository.insertAmexPagoFlexPlan(plan)

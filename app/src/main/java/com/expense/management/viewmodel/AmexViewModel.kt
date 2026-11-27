@@ -15,7 +15,6 @@ sealed interface AmexUiAction {
     data class AddPagoFlex(
         val purchase: TransactionEntity,
         val installmentCount: Int,
-        val startDate: String,
     ) : AmexUiAction
 
     /** Modifica di un piano PagoFlex dall'estratto carta; [cycleDueDate] e' la scadenza del ciclo del piano. */
@@ -39,7 +38,7 @@ class AmexViewModel(
     fun onAction(action: AmexUiAction) {
         viewModelScope.launch(Dispatchers.IO) {
             when (action) {
-                is AmexUiAction.AddPagoFlex -> createPagoFlexPurchase(action.purchase, action.installmentCount, action.startDate)
+                is AmexUiAction.AddPagoFlex -> createPagoFlexPurchase(action.purchase, action.installmentCount)
                 is AmexUiAction.RecalculateInstallmentPlan -> applyPlanRecalculation(action.planId, action.strategy, action.cycleDueDate)
             }
         }

@@ -107,7 +107,7 @@ fun AddCreditCardTransactionScreen(
     onCreateInstallmentPlan: (paymentMethodId: String, totalAmount: Double, installmentCount: Int, installmentAmount: Double, startDate: String) -> Unit = { _, _, _, _, _ -> },
     onSaveInstallment: (transaction: TransactionEntity) -> Unit = {},
     // Salva l'acquisto e crea il piano insieme: l'acquisto non va passato anche a onSave
-    onCreatePagoFlexPlan: (purchase: TransactionEntity, installmentCount: Int, startDate: String) -> Unit = { _, _, _ -> },
+    onCreatePagoFlexPlan: (purchase: TransactionEntity, installmentCount: Int) -> Unit = { _, _ -> },
 ) {
     val displayFormatter = remember(dateFormat) { DateTimeFormatter.ofPattern(dateFormat) }
     val locale = ComposeLocale.current.platformLocale
@@ -221,15 +221,9 @@ fun AddCreditCardTransactionScreen(
                     onSaveInstallment(firstTx)
                     onCreateInstallmentPlan(selectedCard.id, totalAmount, uiState.installmentsCount, installmentAmount, isoStartDate)
                 } else if (isAmexCard && uiState.isPagoFlex) {
-                    val firstTx = result.transactions.first()
-                    val isoStartDate = try {
-                        LocalDate.parse(uiState.installmentStartDateStr, displayFormatter)
-                            .format(DateTimeFormatter.ISO_LOCAL_DATE)
-                    } catch (_: Exception) {
-                        LocalDate.now().plusMonths(1).format(DateTimeFormatter.ISO_LOCAL_DATE)
-                    }
+                    // La prima rata la decide il ciclo dell'acquisto (CreatePagoFlexPurchaseUseCase)
                     result.transactions.drop(1).forEach { onSave(it) }
-                    onCreatePagoFlexPlan(firstTx, uiState.pagoFlexInstallments, isoStartDate)
+                    onCreatePagoFlexPlan(result.transactions.first(), uiState.pagoFlexInstallments)
                 } else {
                     result.transactions.forEach { onSave(it) }
                 }
