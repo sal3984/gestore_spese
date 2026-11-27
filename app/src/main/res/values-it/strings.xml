@@ -421,4 +421,12 @@
     <string name="csv_col_amount_converted_currency">Importo (%1$s - Convertito)</string>
     <string name="csv_yes">Sì</string>
     <string name="csv_no">No</string>
+    <string name="charge_reminders">Promemoria addebiti</string>
+    <string name="charge_reminders_desc">Una notifica 2 giorni prima che l\'addebito di una carta esca dal conto.</string>
+    <string name="charge_reminders_denied">Le notifiche dell\'app sono spente: consentile nelle impostazioni di Android.</string>
+    <string name="charge_reminders_channel">Addebiti carte</string>
+    <string name="charge_reminders_channel_desc">Promemoria prima che l\'addebito di una carta esca dal conto.</string>
+    <string name="charge_reminder_title">Addebito %1$s in arrivo</string>
+    <string name="charge_reminder_text">%1$s il %2$s dal conto collegato</string>
+    <string name="charge_reminder_public_text">Un addebito carta è in arrivo</string>
 </resources>

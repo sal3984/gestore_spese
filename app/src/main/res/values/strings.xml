@@ -421,4 +421,12 @@
     <string name="csv_col_amount_converted_currency">Amount (%1$s, converted)</string>
     <string name="csv_yes">Yes</string>
     <string name="csv_no">No</string>
+    <string name="charge_reminders">Charge reminders</string>
+    <string name="charge_reminders_desc">A notification 2 days before a card charge leaves your account.</string>
+    <string name="charge_reminders_denied">Notifications are off for the app: allow them in Android settings.</string>
+    <string name="charge_reminders_channel">Card charges</string>
+    <string name="charge_reminders_channel_desc">Reminders before a card charge leaves your account.</string>
+    <string name="charge_reminder_title">%1$s charge coming up</string>
+    <string name="charge_reminder_text">%1$s on %2$s from the linked account</string>
+    <string name="charge_reminder_public_text">A card charge is coming up</string>
 </resources>

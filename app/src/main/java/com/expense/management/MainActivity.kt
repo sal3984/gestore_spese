@@ -1,5 +1,6 @@
 package com.expense.management
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
@@ -27,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,22 +61,40 @@ import com.expense.management.viewmodel.ExpenseViewModel
 import com.expense.management.viewmodel.ExpenseViewModelFactory
 import com.expense.management.viewmodel.PaymentMethodsViewModel
 import com.expense.management.work.DailyMaintenanceWorker
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 
 class MainActivity : FragmentActivity() {
+    /** Carta di cui aprire l'estratto, da una notifica di addebito in arrivo. */
+    private val pendingCardStatement = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DailyMaintenanceWorker.schedule(applicationContext)
+        if (savedInstanceState == null) pendingCardStatement.value = intent.getStringExtra(EXTRA_CARD_STATEMENT_ID)
         enableEdgeToEdge()
         setContent {
-            mainApp()
+            mainApp(pendingCardStatement, onCardStatementOpened = { pendingCardStatement.value = null })
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_CARD_STATEMENT_ID)?.let { pendingCardStatement.value = it }
+    }
+
+    companion object {
+        const val EXTRA_CARD_STATEMENT_ID = "card_statement_id"
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun mainApp() {
+fun mainApp(
+    pendingCardStatement: StateFlow<String?> = MutableStateFlow(null),
+    onCardStatementOpened: () -> Unit = {},
+) {
     val context = LocalContext.current.applicationContext
     val sharedDb = remember { AppDatabase.getDatabase(context) }
     val sharedRepository = remember {
@@ -100,15 +120,29 @@ fun mainApp() {
     }
     val currentAppStyle by viewModel.appStyle.collectAsStateWithLifecycle()
     AppTheme(appStyle = currentAppStyle, darkTheme = isDarkTheme) {
-        mainAppContent(viewModel, creditCardViewModel, amexViewModel, paymentMethodsViewModel)
+        mainAppContent(viewModel, creditCardViewModel, amexViewModel, paymentMethodsViewModel, pendingCardStatement, onCardStatementOpened)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun mainAppContent(viewModel: ExpenseViewModel, creditCardViewModel: CreditCardViewModel, amexViewModel: AmexViewModel, paymentMethodsViewModel: PaymentMethodsViewModel) {
+private fun mainAppContent(
+    viewModel: ExpenseViewModel,
+    creditCardViewModel: CreditCardViewModel,
+    amexViewModel: AmexViewModel,
+    paymentMethodsViewModel: PaymentMethodsViewModel,
+    pendingCardStatement: StateFlow<String?>,
+    onCardStatementOpened: () -> Unit,
+) {
     val context = LocalContext.current
     val navController = rememberNavController()
+    val cardStatementToOpen by pendingCardStatement.collectAsStateWithLifecycle()
+    LaunchedEffect(cardStatementToOpen) {
+        cardStatementToOpen?.let { cardId ->
+            navController.navigate("card_statement/$cardId")
+            onCardStatementOpened()
+        }
+    }
     val coroutineScope = rememberCoroutineScope()
 
     val allTransactions by viewModel.allTransactions.collectAsStateWithLifecycle()

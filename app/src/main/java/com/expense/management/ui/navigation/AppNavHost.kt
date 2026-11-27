@@ -1,7 +1,11 @@
 package com.expense.management.ui.navigation
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -25,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -32,6 +38,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.expense.management.R
 import com.expense.management.data.AmexPagoFlexPlanEntity
 import com.expense.management.data.CategoryEntity
 import com.expense.management.data.CreditCardInstallmentPlanEntity
@@ -220,7 +227,28 @@ fun AppNavHost(
             enterTransition = { fadeIn(animationSpec = tween(300)) },
             exitTransition = { fadeOut(animationSpec = tween(300)) },
         ) {
+            val chargeRemindersEnabled by viewModel.chargeRemindersEnabled.collectAsStateWithLifecycle()
+            val warnNotificationsOff = {
+                Toast.makeText(context, R.string.charge_reminders_denied, Toast.LENGTH_LONG).show()
+            }
+            val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                viewModel.updateChargeRemindersEnabled(granted)
+                if (!granted) warnNotificationsOff()
+            }
             securityScreen(
+                chargeRemindersEnabled = chargeRemindersEnabled,
+                onChargeRemindersChange = { enable ->
+                    val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    when {
+                        !enable -> viewModel.updateChargeRemindersEnabled(false)
+                        needsPermission -> notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else -> {
+                            viewModel.updateChargeRemindersEnabled(true)
+                            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) warnNotificationsOff()
+                        }
+                    }
+                },
                 isBiometricEnabled = isBiometricEnabled,
                 onBiometricEnabledChange = { isEnabled ->
                     if (isEnabled) {

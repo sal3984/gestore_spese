@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,6 +38,8 @@ fun securityScreen(
     modifier: Modifier = Modifier,
     isBiometricEnabled: Boolean,
     onBiometricEnabledChange: (Boolean) -> Unit,
+    chargeRemindersEnabled: Boolean = false,
+    onChargeRemindersChange: (Boolean) -> Unit = {},
 ) {
     Column(
         modifier =
@@ -62,6 +65,13 @@ fun securityScreen(
                     subtitle = stringResource(R.string.app_lock_desc),
                     checked = isBiometricEnabled,
                     onCheckedChange = onBiometricEnabledChange,
+                )
+                settingsSwitchItem(
+                    icon = Icons.Default.Notifications,
+                    title = stringResource(R.string.charge_reminders),
+                    subtitle = stringResource(R.string.charge_reminders_desc),
+                    checked = chargeRemindersEnabled,
+                    onCheckedChange = onChargeRemindersChange,
                 )
             }
         }

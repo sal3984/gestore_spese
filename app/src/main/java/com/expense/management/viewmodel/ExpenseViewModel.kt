@@ -40,6 +40,7 @@ import com.expense.management.domain.usecase.SaveTransactionUseCase
 import com.expense.management.domain.usecase.ScanReceiptUseCase
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.utils.CurrencyUtils
+import com.expense.management.work.ChargeReminderSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -199,6 +200,9 @@ class ExpenseViewModel(
 
     private val _isBiometricEnabled = MutableStateFlow(prefs?.getBoolean(KEY_BIOMETRIC_ENABLED, false) ?: false)
     val isBiometricEnabled = _isBiometricEnabled.asStateFlow()
+
+    private val _chargeRemindersEnabled = MutableStateFlow(prefs?.getBoolean(ChargeReminderSettings.KEY_ENABLED, false) ?: false)
+    val chargeRemindersEnabled = _chargeRemindersEnabled.asStateFlow()
 
     private val _ccPaymentMode = MutableStateFlow(prefs?.getString(KEY_CC_PAYMENT_MODE, "single") ?: "single")
     val ccPaymentMode = _ccPaymentMode.asStateFlow()
@@ -405,6 +409,11 @@ class ExpenseViewModel(
     fun updateBiometricEnabled(isEnabled: Boolean) {
         _isBiometricEnabled.value = isEnabled
         prefs?.edit { putBoolean(KEY_BIOMETRIC_ENABLED, isEnabled) }
+    }
+
+    fun updateChargeRemindersEnabled(isEnabled: Boolean) {
+        _chargeRemindersEnabled.value = isEnabled
+        prefs?.edit { putBoolean(ChargeReminderSettings.KEY_ENABLED, isEnabled) }
     }
 
     fun updateCsvExportColumns(columns: Set<String>) {

@@ -10,6 +10,7 @@ import com.expense.management.data.AndroidTransactionLabels
 import com.expense.management.data.AppDatabase
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.domain.usecase.CloseBillingCycleUseCase
+import com.expense.management.domain.usecase.FindUpcomingChargesUseCase
 import com.expense.management.domain.usecase.GenerateCreditCardPaymentUseCase
 import com.expense.management.domain.usecase.RunDailyMaintenanceUseCase
 import com.expense.management.domain.usecase.SettleBillingCycleUseCase
@@ -17,13 +18,18 @@ import com.expense.management.domain.usecase.SyncInstallmentOutflowsUseCase
 import java.util.concurrent.TimeUnit
 
 /**
- * Una volta al giorno, anche ad app chiusa: rate scadute, chiusura e addebito dei cicli ([RunDailyMaintenanceUseCase]).
+ * Una volta al giorno, anche ad app chiusa: rate scadute, chiusura e addebito dei cicli ([RunDailyMaintenanceUseCase]),
+ * poi i promemoria degli addebiti in arrivo ([ChargeReminderJob]).
  * Se fallisce WorkManager lo riprova piu' tardi; il lavoro e' idempotente.
  */
 class DailyMaintenanceWorker @JvmOverloads constructor(
     context: Context,
     params: WorkerParameters,
-    private val maintenance: suspend () -> Unit = { maintenanceFor(context)() },
+    private val maintenance: suspend () -> Unit = {
+        maintenanceFor(context)()
+        // Dopo la manutenzione: i cicli appena saldati non vanno piu' ricordati
+        remindersFor(context)()
+    },
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = runCatching { maintenance() }
@@ -39,10 +45,19 @@ class DailyMaintenanceWorker @JvmOverloads constructor(
                 .enqueueUniquePeriodicWork(UNIQUE_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
         }
 
+        fun remindersFor(context: Context): ChargeReminderJob {
+            val prefs = context.getSharedPreferences(ChargeReminderSettings.PREFS_NAME, Context.MODE_PRIVATE)
+            return ChargeReminderJob(prefs, FindUpcomingChargesUseCase(repositoryFor(context)), ChargeReminderNotifier(context, prefs))
+        }
+
+        private fun repositoryFor(context: Context): ExpenseRepository {
+            val db = AppDatabase.getDatabase(context)
+            return ExpenseRepository(db.transactionDao(), db.categoryDao(), db.currencyDao(), db.paymentMethodDao(), db.amexDao(), db)
+        }
+
         /** Stessa costruzione manuale di ExpenseViewModelFactory: stesso DB singleton, stesse etichette. */
         fun maintenanceFor(context: Context): RunDailyMaintenanceUseCase {
-            val db = AppDatabase.getDatabase(context)
-            val repository = ExpenseRepository(db.transactionDao(), db.categoryDao(), db.currencyDao(), db.paymentMethodDao(), db.amexDao(), db)
+            val repository = repositoryFor(context)
             val labels = AndroidTransactionLabels(context)
             return RunDailyMaintenanceUseCase(
                 SyncInstallmentOutflowsUseCase(repository, GenerateCreditCardPaymentUseCase(labels)),

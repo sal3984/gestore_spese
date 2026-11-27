@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Promemoria addebiti carta: chiesto solo quando l'utente li accende -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Niente permesso CAMERA: la foto dello scontrino la scatta l'app Fotocamera (TakePicture). Dichiararlo
          obbligherebbe a chiederlo a runtime anche per l'intent, altrimenti Android blocca l'avvio della fotocamera -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
