@@ -499,6 +499,8 @@ fun DashboardScreen(
                                 pageSpacing = 16.dp,
                                 contentPadding = PaddingValues(horizontal = if (creditCards.size > 1) 32.dp else 0.dp),
                                 modifier = Modifier.fillMaxWidth(),
+                                // Pagine di altezza diversa (una carta a rate ha anche le rate future): tutte in alto
+                                verticalAlignment = Alignment.Top,
                             ) { page ->
                                 val card = creditCards[page]
                                 val summary = creditCardSummaries[card.id]
@@ -545,105 +547,108 @@ fun DashboardScreen(
                                     }
                                     else -> null
                                 }
-                                CreditCardItem(
-                                    name = card.name,
-                                    limit = card.limit,
-                                    spent = displayedSpent,
-                                    progress = progress,
-                                    currencySymbol = currencySymbol,
-                                    isAmountHidden = isAmountHidden,
-                                    type = card.cardType,
-                                    totalUtilized = totalUtilizedForDisplay,
-                                    totalPaid = totalPaidForDisplay,
-                                    locale = locale,
-                                    totalRepaid = summary?.totalRepaid ?: 0.0,
-                                    installmentInfo = if (card.cardType == CreditCardType.INSTALLMENT && totalPlans > 0) {
-                                        stringResource(R.string.installments_paid_progress, totalPaidInstallments, totalInstallments)
-                                    } else {
-                                        null
-                                    },
-                                    onPayInstallment = payAction,
-                                    onSetupPlan = setupAction,
-                                    // Solo le carte a saldo e Amex con un ciclo configurato hanno un estratto
-                                    onClick = if (card.settlesThroughCycles) {
-                                        { onOpenCardStatement(card.id) }
-                                    } else {
-                                        null
-                                    },
-                                    availableCredit = summary?.availableCredit,
-                                    nextCharge = summary?.nextCharge,
-                                )
-                                if (card.cardType == CreditCardType.INSTALLMENT && nextPlan != null) {
-                                    val planScheduled = scheduledByPlan[nextPlan.id].orEmpty()
-                                    val pendingPayments = planScheduled.filter { it.status == "PENDING" }
-                                    val needsUpdate = totalUtilizedForDisplay > nextPlan.totalAmount
-                                    if (needsUpdate) {
-                                        Card(
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                            ),
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(12.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
+                                // Card, avviso e rate future impilati: senza Column il pager li sovrappone
+                                Column {
+                                    CreditCardItem(
+                                        name = card.name,
+                                        limit = card.limit,
+                                        spent = displayedSpent,
+                                        progress = progress,
+                                        currencySymbol = currencySymbol,
+                                        isAmountHidden = isAmountHidden,
+                                        type = card.cardType,
+                                        totalUtilized = totalUtilizedForDisplay,
+                                        totalPaid = totalPaidForDisplay,
+                                        locale = locale,
+                                        totalRepaid = summary?.totalRepaid ?: 0.0,
+                                        installmentInfo = if (card.cardType == CreditCardType.INSTALLMENT && totalPlans > 0) {
+                                            stringResource(R.string.installments_paid_progress, totalPaidInstallments, totalInstallments)
+                                        } else {
+                                            null
+                                        },
+                                        onPayInstallment = payAction,
+                                        onSetupPlan = setupAction,
+                                        // Solo le carte a saldo e Amex con un ciclo configurato hanno un estratto
+                                        onClick = if (card.settlesThroughCycles) {
+                                            { onOpenCardStatement(card.id) }
+                                        } else {
+                                            null
+                                        },
+                                        availableCredit = summary?.availableCredit,
+                                        nextCharge = summary?.nextCharge,
+                                    )
+                                    if (card.cardType == CreditCardType.INSTALLMENT && nextPlan != null) {
+                                        val planScheduled = scheduledByPlan[nextPlan.id].orEmpty()
+                                        val pendingPayments = planScheduled.filter { it.status == "PENDING" }
+                                        val needsUpdate = totalUtilizedForDisplay > nextPlan.totalAmount
+                                        if (needsUpdate) {
+                                            Card(
+                                                colors = CardDefaults.cardColors(
+                                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                                ),
+                                                shape = RoundedCornerShape(12.dp),
+                                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                                             ) {
-                                                Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
-                                                Spacer(Modifier.width(8.dp))
-                                                Column(Modifier.weight(1f)) {
-                                                    Text(
-                                                        stringResource(R.string.plan_new_purchases_title),
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        color = MaterialTheme.colorScheme.onErrorContainer,
-                                                    )
-                                                    Text(
-                                                        stringResource(R.string.plan_new_purchases_message),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
-                                                    )
+                                                Row(
+                                                    modifier = Modifier.padding(12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Column(Modifier.weight(1f)) {
+                                                        Text(
+                                                            stringResource(R.string.plan_new_purchases_title),
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                                        )
+                                                        Text(
+                                                            stringResource(R.string.plan_new_purchases_message),
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
+                                                        )
+                                                    }
+                                                    OutlinedButton(
+                                                        onClick = {
+                                                            editPlanCard = card
+                                                            editPlan = nextPlan
+                                                        },
+                                                    ) { Text(stringResource(R.string.update_action)) }
                                                 }
-                                                OutlinedButton(
-                                                    onClick = {
-                                                        editPlanCard = card
-                                                        editPlan = nextPlan
-                                                    },
-                                                ) { Text(stringResource(R.string.update_action)) }
                                             }
                                         }
-                                    }
-                                    if (pendingPayments.isNotEmpty()) {
-                                        Card(
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                        ) {
-                                            Column(Modifier.padding(12.dp)) {
-                                                Text(
-                                                    stringResource(R.string.upcoming_installments),
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = FontWeight.Bold,
-                                                )
-                                                Spacer(Modifier.height(8.dp))
-                                                val displayLocale = locale
-                                                pendingPayments.forEach { payment ->
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                    ) {
-                                                        val dueLocalDate = try {
-                                                            LocalDate.parse(payment.dueDate, DateTimeFormatter.ISO_LOCAL_DATE)
-                                                        } catch (_: Exception) {
-                                                            null
+                                        if (pendingPayments.isNotEmpty()) {
+                                            Card(
+                                                shape = RoundedCornerShape(12.dp),
+                                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                            ) {
+                                                Column(Modifier.padding(12.dp)) {
+                                                    Text(
+                                                        stringResource(R.string.upcoming_installments),
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = FontWeight.Bold,
+                                                    )
+                                                    Spacer(Modifier.height(8.dp))
+                                                    val displayLocale = locale
+                                                    pendingPayments.forEach { payment ->
+                                                        Row(
+                                                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                        ) {
+                                                            val dueLocalDate = try {
+                                                                LocalDate.parse(payment.dueDate, DateTimeFormatter.ISO_LOCAL_DATE)
+                                                            } catch (_: Exception) {
+                                                                null
+                                                            }
+                                                            Text(
+                                                                dueLocalDate?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", displayLocale)) ?: payment.dueDate,
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                            )
+                                                            Text(
+                                                                "$currencySymbol ${String.format(displayLocale, "%.2f", payment.amount)}",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                            )
                                                         }
-                                                        Text(
-                                                            dueLocalDate?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", displayLocale)) ?: payment.dueDate,
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                        )
-                                                        Text(
-                                                            "$currencySymbol ${String.format(displayLocale, "%.2f", payment.amount)}",
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                        )
                                                     }
                                                 }
                                             }
