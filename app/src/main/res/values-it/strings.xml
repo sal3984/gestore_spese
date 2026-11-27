@@ -429,4 +429,5 @@
     <string name="charge_reminder_title">Addebito %1$s in arrivo</string>
     <string name="charge_reminder_text">%1$s il %2$s dal conto collegato</string>
     <string name="charge_reminder_public_text">Un addebito carta è in arrivo</string>
+    <string name="security_settings_desc">Blocco dell\'app e promemoria degli addebiti carta.</string>
 </resources>

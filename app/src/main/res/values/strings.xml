@@ -429,4 +429,5 @@
     <string name="charge_reminder_title">%1$s charge coming up</string>
     <string name="charge_reminder_text">%1$s on %2$s from the linked account</string>
     <string name="charge_reminder_public_text">A card charge is coming up</string>
+    <string name="security_settings_desc">App lock and card charge reminders.</string>
 </resources>

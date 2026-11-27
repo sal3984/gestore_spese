@@ -268,7 +268,7 @@ private fun SettingsList(
                     },
                     supportingContent = {
                         Text(
-                            stringResource(R.string.app_lock_desc),
+                            stringResource(R.string.security_settings_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
