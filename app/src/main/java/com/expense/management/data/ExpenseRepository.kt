@@ -56,6 +56,11 @@ class ExpenseRepository(
     suspend fun getTransactionBySourceRef(sourceRef: String): TransactionEntity? = transactionDao.getBySourceRef(sourceRef)
 
     /** Collega la transazione al ciclo e porta la sua data di addebito alla scadenza del ciclo. */
+    suspend fun getLegacyCardRechargesInCycles(): List<TransactionEntity> = transactionDao.getLegacyCardRechargesInCycles()
+
+    /** Toglie la transazione dal suo ciclo e le ridà come data effettiva la sua data. */
+    suspend fun detachTransactionFromCycle(transactionId: String) = transactionDao.detachFromCycle(transactionId)
+
     suspend fun setTransactionBillingCycle(transactionId: String, cycleId: String, dueDate: String) {
         transactionDao.setBillingCycle(transactionId, cycleId, dueDate)
     }

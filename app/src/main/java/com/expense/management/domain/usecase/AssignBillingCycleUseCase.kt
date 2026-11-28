@@ -29,6 +29,18 @@ class AssignBillingCycleUseCase(
         return transaction.copy(billingCycleId = cycle.id, effectiveDate = cycle.dueDate)
     }
 
+    /**
+     * Ricariche con la carta salvate dalla versione vecchia (entrata sulla carta + riga `_mirror` "Future Payment" in
+     * uscita dal conto alla data di addebito): l'uscita c'e' gia' sul conto, quindi non sono un rimborso del ciclo.
+     * Collegate a un ciclo ne abbatterebbero l'addebito (es. Sky sparisce). Le stacca: dopo un ripristino o
+     * un aggiornamento fatti prima di questa regola. Idempotente.
+     */
+    suspend fun releaseLegacyCardRecharges(): Int = repository.withTransaction {
+        val recharges = repository.getLegacyCardRechargesInCycles()
+        recharges.forEach { repository.detachTransactionFromCycle(it.id) }
+        recharges.size
+    }
+
     /** Collega gli acquisti rimasti senza ciclo, es. dopo un ripristino da backup. */
     suspend fun assignMissing(): Int {
         var assigned = 0
@@ -44,6 +56,8 @@ class AssignBillingCycleUseCase(
     private suspend fun cycleFor(transaction: TransactionEntity): BillingCycleEntity? {
         if (!transaction.isCreditCard) return null
         if (!BillingCycleEntity.belongsInCycle(transaction.id, transaction.type == TransactionType.EXPENSE, transaction.categoryId)) return null
+        // Ricarica del modello vecchio: la sua uscita e' la riga _mirror sul conto, non l'addebito del ciclo
+        if (transaction.type == TransactionType.INCOME && repository.getTransactionById(transaction.id + LEGACY_MIRROR_SUFFIX) != null) return null
         // La carta puo' stare in paymentMethodId (sistema nuovo) o in creditCardId (legacy)
         val card = listOfNotNull(transaction.paymentMethodId, transaction.creditCardId)
             .firstNotNullOfOrNull { repository.getCreditCardDetail(it) }
@@ -52,5 +66,9 @@ class AssignBillingCycleUseCase(
         val rules = CardCycleRules.fromCardDays(card.closingDay, card.paymentDay) ?: return null
         val purchaseDate = runCatching { LocalDate.parse(transaction.date) }.getOrNull() ?: return null
         return BillingCycleEntity.forPurchase(card.paymentMethodId, calculateCycle.execute(purchaseDate, rules), today())
+    }
+
+    private companion object {
+        const val LEGACY_MIRROR_SUFFIX = "_mirror"
     }
 }

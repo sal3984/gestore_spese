@@ -41,6 +41,20 @@ interface TransactionDao {
     @Query("UPDATE transactions SET billingCycleId = :cycleId, effectiveDate = :dueDate WHERE id = :id")
     suspend fun setBillingCycle(id: String, cycleId: String, dueDate: String)
 
+    /**
+     * Ricariche con la carta del modello vecchio: entrata sulla carta con la sua riga `<id>_mirror` in uscita dal conto
+     * ("Future Payment") alla data di addebito. Solo quelle ancora collegate a un ciclo.
+     */
+    @Query(
+        "SELECT t.* FROM transactions t JOIN transactions m ON m.id = t.id || '_mirror' " +
+            "WHERE t.isCreditCard = 1 AND t.type = 'income' AND t.billingCycleId IS NOT NULL " +
+            "AND m.isCreditCard = 0 AND m.type = 'expense'",
+    )
+    suspend fun getLegacyCardRechargesInCycles(): List<TransactionEntity>
+
+    @Query("UPDATE transactions SET billingCycleId = NULL, effectiveDate = date WHERE id = :id")
+    suspend fun detachFromCycle(id: String)
+
     @Query("SELECT * FROM transactions WHERE groupId = :groupId")
     suspend fun getByGroupId(groupId: String): List<TransactionEntity>
 

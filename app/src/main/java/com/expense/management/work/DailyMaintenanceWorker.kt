@@ -9,6 +9,7 @@ import androidx.work.WorkerParameters
 import com.expense.management.data.AndroidTransactionLabels
 import com.expense.management.data.AppDatabase
 import com.expense.management.data.ExpenseRepository
+import com.expense.management.domain.usecase.AssignBillingCycleUseCase
 import com.expense.management.domain.usecase.CloseBillingCycleUseCase
 import com.expense.management.domain.usecase.FindUpcomingChargesUseCase
 import com.expense.management.domain.usecase.GenerateCreditCardPaymentUseCase
@@ -63,6 +64,7 @@ class DailyMaintenanceWorker @JvmOverloads constructor(
                 SyncInstallmentOutflowsUseCase(repository, GenerateCreditCardPaymentUseCase(labels)),
                 CloseBillingCycleUseCase(repository),
                 SettleBillingCycleUseCase(repository, labels = labels),
+                AssignBillingCycleUseCase(repository),
             )
         }
     }

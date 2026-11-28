@@ -27,6 +27,7 @@ import com.expense.management.domain.model.PaymentProvider
 import com.expense.management.domain.model.SatispayStatus
 import com.expense.management.domain.repository.PaymentMethodRepository
 import com.expense.management.domain.usecase.AlignSettlementUseCase
+import com.expense.management.domain.usecase.AssignBillingCycleUseCase
 import com.expense.management.domain.usecase.CalculateBnplProjectionsUseCase
 import com.expense.management.domain.usecase.CalculateCreditCardSummariesUseCase
 import com.expense.management.domain.usecase.CalculateSatispayStatusUseCase
@@ -87,7 +88,7 @@ class PaymentMethodsViewModel(
     private val payCardInstallment: PayCardInstallmentUseCase = PayCardInstallmentUseCase(repository, generateCreditCardPaymentUseCase),
     private val saveInstallmentPlanUseCase: SaveInstallmentPlanUseCase = SaveInstallmentPlanUseCase(repository),
     private val syncInstallmentOutflows: SyncInstallmentOutflowsUseCase = SyncInstallmentOutflowsUseCase(repository, generateCreditCardPaymentUseCase),
-    private val dailyMaintenance: RunDailyMaintenanceUseCase = RunDailyMaintenanceUseCase(syncInstallmentOutflows, closeBillingCycles, settleBillingCycles),
+    private val dailyMaintenance: RunDailyMaintenanceUseCase = RunDailyMaintenanceUseCase(syncInstallmentOutflows, closeBillingCycles, settleBillingCycles, AssignBillingCycleUseCase(repository)),
 ) : ViewModel() {
 
     companion object {

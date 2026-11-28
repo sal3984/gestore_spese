@@ -12,10 +12,13 @@ class RunDailyMaintenanceUseCase(
     private val syncInstallmentOutflows: SyncInstallmentOutflowsUseCase,
     private val closeBillingCycles: CloseBillingCycleUseCase,
     private val settleBillingCycles: SettleBillingCycleUseCase,
+    private val assignBillingCycle: AssignBillingCycleUseCase? = null,
 ) {
     data class Result(val installmentsPaid: Int, val cyclesClosed: Int, val cyclesSettled: Int)
 
     suspend operator fun invoke(): Result = lock.withLock {
+        // Prima di saldare: una ricarica vecchia rimasta nel ciclo ne abbatterebbe l'addebito
+        assignBillingCycle?.releaseLegacyCardRecharges()
         val installments = syncInstallmentOutflows()
         // Prima si chiudono i cicli, poi si saldano quelli arrivati all'addebito
         val closed = closeBillingCycles()
