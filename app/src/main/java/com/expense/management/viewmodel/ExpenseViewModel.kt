@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -81,6 +82,9 @@ class ExpenseViewModel(
         private const val KEY_CURRENCY = "currency"
         private const val KEY_DATE_FORMAT = "date_format"
         private const val KEY_HIDE_AMOUNT = "hide_amount"
+
+        /** Data limite per contare tutti gli acquisti di un ciclo, anche futuri (confronto tra stringhe ISO). */
+        private val ALL_PURCHASES: LocalDate = LocalDate.of(9999, 12, 31)
         private const val KEY_BIOMETRIC_ENABLED = "is_biometric_enabled"
         private const val KEY_CC_PAYMENT_MODE = "cc_payment_mode"
         private const val KEY_CSV_EXPORT_COLUMNS = "csv_export_columns"
@@ -290,8 +294,10 @@ class ExpenseViewModel(
         allTransactions,
         allScheduledPayments,
         _currentDashboardMonth,
-    ) { tx, genericPayments, month ->
-        calculateCurrentAccountCashFlowUseCase.execute(tx, genericPayments, month)
+        // Tutti gli acquisti dei cicli non saldati, anche quelli gia' generati per i mesi futuri (ricorrenze)
+        repository.unsettledCycleCharges(flowOf(ALL_PURCHASES)),
+    ) { tx, genericPayments, month, cardCharges ->
+        calculateCurrentAccountCashFlowUseCase.execute(tx, genericPayments, month, cardCharges)
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CurrentAccountCashFlow(0.0, 0.0))
 

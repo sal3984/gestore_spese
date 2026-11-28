@@ -4,8 +4,10 @@ import com.expense.management.data.InstallmentScheduledPaymentEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.domain.model.CurrentAccountCashFlow
+import com.expense.management.domain.model.CycleCharge
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 import java.time.YearMonth
 
 class CalculateCurrentAccountCashFlowUseCaseTest {
@@ -77,5 +79,18 @@ class CalculateCurrentAccountCashFlowUseCaseTest {
         )
         val result: CurrentAccountCashFlow = useCase.execute(transactions, emptyList(), month)
         assertEquals(700.0, result.net, 0.01)
+    }
+
+    @Test
+    fun `an open card cycle leaves the account only in its due month`() {
+        val charges = listOf(
+            CycleCharge("card", LocalDate.of(2025, 6, 15), 100.0),
+            CycleCharge("card", LocalDate.of(2025, 7, 15), 40.0),
+            CycleCharge("other", LocalDate.of(2025, 6, 20), -30.0),
+        )
+
+        val result = useCase.execute(emptyList(), emptyList(), YearMonth.of(2025, 6), charges)
+
+        assertEquals(100.0, result.outflows, 0.001)
     }
 }
