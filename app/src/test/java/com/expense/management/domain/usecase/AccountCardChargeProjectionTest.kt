@@ -64,6 +64,7 @@ class AccountCardChargeProjectionTest {
         assertEquals(100.0, outflows(december), 0.001)
         assertEquals(47.9, outflows(january), 0.001)
         assertEquals(0.0, outflows(YearMonth.of(2026, 11)), 0.001)
+        assertEquals(0.0, outflows(YearMonth.of(2026, 10)), 0.001)
     }
 
     @Test
@@ -76,11 +77,27 @@ class AccountCardChargeProjectionTest {
         assertEquals(47.9, outflows(january), 0.001)
     }
 
+    @Test
+    fun cyclesPaidBeforeTheUpdateStillLeaveTheAccountOnTheirDueDate() = runBlocking {
+        // Ripristino di un backup vecchio il 28/11: Sky del 5/10 e' in un ciclo gia' scaduto il 15/11, PAID senza addebito
+        val save = SaveTransactionUseCase(repository, AssignBillingCycleUseCase(repository) { today })
+        save(purchase("sky-ottobre", "2026-10-05", 82.8))
+        // Amex: nel modello vecchio i suoi pagamenti sono gia' righe sul conto, il ciclo non va aggiunto
+        repository.insertPaymentMethod(PaymentMethodEntity(id = "amex", name = "Amex", provider = PaymentProvider.CREDIT_CARD_AMEX))
+        repository.insertCreditCardDetail(
+            CreditCardDetailEntity(paymentMethodId = "amex", cardType = "AMEX_HYBRID", limit = 3000.0, closingDay = 1, paymentDay = 15, linkedPaymentMethodId = "bank1"),
+        )
+        save(purchase("amex-ottobre", "2026-10-06", 500.0).copy(paymentMethodId = "amex"))
+
+        assertEquals("PAID", repository.getBillingCycleById("card:2026-11")?.status)
+        assertEquals(82.8, outflows(YearMonth.of(2026, 11)), 0.001)
+    }
+
     private suspend fun outflows(month: YearMonth): Double = cashFlow.execute(
         repository.getAllTransactionsList(),
         emptyList(),
         month,
-        repository.unsettledCycleCharges(flowOf(LocalDate.of(9999, 12, 31))).first(),
+        repository.unsettledCycleCharges(flowOf(LocalDate.of(9999, 12, 31))).first() + repository.preUpdateCycleCharges().first(),
     ).outflows
 
     private fun purchase(id: String, date: String, amount: Double) = TransactionEntity(

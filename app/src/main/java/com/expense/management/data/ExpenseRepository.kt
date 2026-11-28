@@ -407,6 +407,15 @@ class ExpenseRepository(
                 }
             }
 
+    /** Addebiti dei cicli a saldo pagati prima dell'aggiornamento, alla loro data: solo per lo storico del conto. */
+    fun preUpdateCycleCharges(): Flow<List<CycleCharge>> =
+        billingCycleDao.getPreUpdateSaldoCycleTotalsFlow().map { rows ->
+            rows.mapNotNull { row ->
+                val dueDate = runCatching { LocalDate.parse(row.dueDate) }.getOrNull() ?: return@mapNotNull null
+                CycleCharge(row.paymentMethodId, dueDate, row.amount)
+            }
+        }
+
     fun billingCyclesForCard(paymentMethodId: String): Flow<List<BillingCycleEntity>> =
         billingCycleDao.getCyclesForCardFlow(paymentMethodId)
 

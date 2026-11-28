@@ -157,6 +157,22 @@ interface BillingCycleDao {
     )
     fun getUnsettledCycleTotalsFlow(today: String): Flow<List<UnsettledCycleTotalRow>>
 
+    /**
+     * Cicli delle carte a saldo chiusi prima dell'aggiornamento (o di un ripristino): PAID senza addebito sul conto.
+     * La versione vecchia toglieva dal conto le loro spese alla data di addebito; qui tornano come addebito di quel
+     * giorno, solo per lo storico del conto. Amex escluso: nel modello vecchio i suoi pagamenti sono gia' righe sul conto.
+     */
+    @Query(
+        "SELECT c.paymentMethodId AS paymentMethodId, c.dueDate AS dueDate, " +
+            "COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount WHEN t.type = 'income' THEN -t.amount ELSE 0 END), 0) AS amount " +
+            "FROM billing_cycles c " +
+            "JOIN payment_methods pm ON pm.id = c.paymentMethodId " +
+            "LEFT JOIN transactions t ON t.billingCycleId = c.id AND t.isCreditCard = 1 " +
+            "WHERE c.status = 'PAID' AND c.settlementTransactionId IS NULL AND pm.provider = 'CREDIT_CARD_SALDO' " +
+            "GROUP BY c.id",
+    )
+    fun getPreUpdateSaldoCycleTotalsFlow(): Flow<List<UnsettledCycleTotalRow>>
+
     @Query(UNSETTLED_EXPOSURE_BY_CARD)
     fun getUnsettledExposureByCardFlow(today: String): Flow<List<CardExposureRow>>
 

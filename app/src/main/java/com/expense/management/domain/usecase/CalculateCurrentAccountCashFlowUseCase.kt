@@ -13,6 +13,7 @@ import java.time.YearMonth
  * dentro l'addebito unico del ciclo Amex, che e' una transazione come le altre.
  * Un ciclo carta non ancora saldato non ha ancora il suo addebito sul conto: esce come [cardCharges] nel mese della
  * scadenza. Quando l'addebito viene scritto il ciclo e' saldato e non e' piu' tra i [cardCharges]: mai contato due volte.
+ * Tra i [cardCharges] ci sono anche i cicli a saldo pagati prima dell'aggiornamento, che un addebito scritto non ce l'hanno.
  */
 class CalculateCurrentAccountCashFlowUseCase {
 

@@ -294,8 +294,9 @@ class ExpenseViewModel(
         allTransactions,
         allScheduledPayments,
         _currentDashboardMonth,
-        // Tutti gli acquisti dei cicli non saldati, anche quelli gia' generati per i mesi futuri (ricorrenze)
-        repository.unsettledCycleCharges(flowOf(ALL_PURCHASES)),
+        // Tutti gli acquisti dei cicli non saldati, anche quelli gia' generati per i mesi futuri (ricorrenze),
+        // piu' i cicli pagati prima dell'aggiornamento, che non hanno un addebito scritto sul conto
+        combine(repository.unsettledCycleCharges(flowOf(ALL_PURCHASES)), repository.preUpdateCycleCharges()) { open, past -> open + past },
     ) { tx, genericPayments, month, cardCharges ->
         calculateCurrentAccountCashFlowUseCase.execute(tx, genericPayments, month, cardCharges)
     }.flowOn(Dispatchers.Default)
