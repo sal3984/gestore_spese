@@ -1005,8 +1005,9 @@ fun CreditCardItem(
             )
             Spacer(modifier = Modifier.height(16.dp))
             if (availableCredit != null) {
-                // Carta a saldo con ciclo: prossimo addebito sul conto e plafond ancora disponibile
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                // Carta a saldo con ciclo: prossimo addebito sul conto e plafond ancora disponibile, uno sotto l'altro
+                // (affiancati, con importi lunghi o schermi stretti il disponibile finiva spezzato lettera per lettera)
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = nextCharge?.let {
                             stringResource(R.string.card_next_charge, it.dueDate.format(DateTimeFormatter.ofPattern("dd/MM")), formatAmount(it.amount))
