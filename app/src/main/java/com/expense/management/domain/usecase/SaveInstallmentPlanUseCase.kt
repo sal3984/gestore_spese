@@ -8,10 +8,28 @@ import java.util.UUID
 /**
  * Crea il piano di una carta a rate o, se esiste gia', ci aggiunge l'importo e ridistribuisce il residuo sulle rate
  * indicate. Piano e rate si scrivono in una sola transazione: mai un piano senza rate o con le rate vecchie cancellate.
+ * Senza almeno una rata non scrive nulla: l'importo per rata sarebbe infinito e le rate in attesa sparirebbero.
  */
 class SaveInstallmentPlanUseCase(private val repository: ExpenseRepository) {
 
+    sealed interface Result {
+        data object Saved : Result
+        data object InvalidInstallmentCount : Result
+    }
+
     suspend operator fun invoke(
+        paymentMethodId: String,
+        totalAmount: Double,
+        installmentCount: Int,
+        installmentAmount: Double,
+        startDate: String,
+    ): Result {
+        if (installmentCount < 1) return Result.InvalidInstallmentCount
+        save(paymentMethodId, totalAmount, installmentCount, installmentAmount, startDate)
+        return Result.Saved
+    }
+
+    private suspend fun save(
         paymentMethodId: String,
         totalAmount: Double,
         installmentCount: Int,
