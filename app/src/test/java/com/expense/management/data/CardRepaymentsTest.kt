@@ -61,12 +61,12 @@ class CardRepaymentsTest {
     }
 
     @Test
-    fun `an old version card top-up is not income, its Future Payment row stays an expense`() {
-        val topUp = tx("ric", 250.0, TransactionType.INCOME, isCreditCard = true, date = "2026-11-09")
-        val futurePayment = tx("ric_mirror", 250.0, TransactionType.EXPENSE, isCreditCard = false, date = "2026-12-15")
-        val refund = tx("reso", 30.0, TransactionType.INCOME, isCreditCard = true, date = "2026-11-12")
+    fun `an old version card top-up stays in the report like in the old version`() {
+        // Entrata nel mese della ricarica, uscita ("Future Payment") alla scadenza: il Report vecchio le contava entrambe
+        val topUp = tx("ric", 250.0, TransactionType.INCOME, isCreditCard = true, date = "2026-07-04")
+        val futurePayment = tx("ric_mirror", 250.0, TransactionType.EXPENSE, isCreditCard = false, date = "2026-08-15")
 
-        assertEquals(listOf("stipendio", "ric_mirror", "reso"), listOf(salary, topUp, futurePayment, refund).withoutCardRepayments().map { it.id })
+        assertEquals(listOf("ric", "ric_mirror"), listOf(topUp, futurePayment).withoutCardRepayments().map { it.id })
     }
 
     private fun tx(id: String, amount: Double, type: TransactionType, isCreditCard: Boolean, date: String) = TransactionEntity(

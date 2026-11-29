@@ -2,7 +2,6 @@ package com.expense.management.domain.usecase
 
 import com.expense.management.data.BillingCycleEntity
 import com.expense.management.data.ExpenseRepository
-import com.expense.management.data.LEGACY_MIRROR_SUFFIX
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.domain.model.ActiveCreditCard
@@ -67,5 +66,9 @@ class AssignBillingCycleUseCase(
         val rules = CardCycleRules.fromCardDays(card.closingDay, card.paymentDay) ?: return null
         val purchaseDate = runCatching { LocalDate.parse(transaction.date) }.getOrNull() ?: return null
         return BillingCycleEntity.forPurchase(card.paymentMethodId, calculateCycle.execute(purchaseDate, rules), today())
+    }
+
+    private companion object {
+        const val LEGACY_MIRROR_SUFFIX = "_mirror"
     }
 }
