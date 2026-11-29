@@ -29,36 +29,45 @@ object ChargeReminderSettings {
     const val KEY_HIDE_AMOUNT = "hide_amount"
 }
 
+/** Chi mostra il promemoria: separato dal job per poterlo provare senza il sistema delle notifiche. */
+interface ChargeNotifier {
+    fun canNotify(): Boolean
+
+    /** true se la notifica e' stata consegnata ad Android. */
+    fun notify(charge: UpcomingCharge): Boolean
+}
+
 /**
  * Invia i promemoria degli addebiti carta in arrivo, una volta per ciclo, se l'utente li ha accesi e Android
- * permette le notifiche. Senza permesso non segna nulla come avvisato: si avvisera' quando sara' concesso.
+ * permette le notifiche. Ricorda come avvisati solo i cicli la cui notifica e' partita davvero: senza permesso, o se
+ * l'invio fallisce, il promemoria resta da fare e si riprova al giro successivo.
  */
 class ChargeReminderJob(
     private val prefs: SharedPreferences,
     private val findUpcomingCharges: FindUpcomingChargesUseCase,
-    private val notifier: ChargeReminderNotifier,
+    private val notifier: ChargeNotifier,
 ) {
     /** Numero di promemoria inviati. */
     suspend operator fun invoke(): Int {
         if (!prefs.getBoolean(ChargeReminderSettings.KEY_ENABLED, false) || !notifier.canNotify()) return 0
         val notified = prefs.getStringSet(ChargeReminderSettings.KEY_NOTIFIED, emptySet()).orEmpty()
         val reminders = findUpcomingCharges.reminders(notified)
-        reminders.toNotify.forEach { notifier.notify(it) }
-        prefs.edit { putStringSet(ChargeReminderSettings.KEY_NOTIFIED, reminders.notifiedIds) }
-        return reminders.toNotify.size
+        val failedIds = reminders.toNotify.filterNot { notifier.notify(it) }.map { it.cycleId }.toSet()
+        prefs.edit { putStringSet(ChargeReminderSettings.KEY_NOTIFIED, reminders.notifiedIds - failedIds) }
+        return reminders.toNotify.size - failedIds.size
     }
 }
 
-class ChargeReminderNotifier(private val context: Context, private val prefs: SharedPreferences) {
+class ChargeReminderNotifier(private val context: Context, private val prefs: SharedPreferences) : ChargeNotifier {
 
-    fun canNotify(): Boolean {
+    override fun canNotify(): Boolean {
         val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    fun notify(charge: UpcomingCharge) {
-        if (!canNotify()) return
+    override fun notify(charge: UpcomingCharge): Boolean {
+        if (!canNotify()) return false
         ensureChannel()
         val date = charge.dueDate.format(DateTimeFormatter.ofPattern("dd/MM"))
         val amount = if (prefs.getBoolean(ChargeReminderSettings.KEY_HIDE_AMOUNT, false)) {
@@ -82,10 +91,12 @@ class ChargeReminderNotifier(private val context: Context, private val prefs: Sh
             .setContentIntent(openStatement(charge))
             .setAutoCancel(true)
             .build()
-        try {
+        return try {
             NotificationManagerCompat.from(context).notify(charge.cycleId.hashCode(), notification)
+            true
         } catch (_: SecurityException) {
-            // Permesso revocato tra il controllo e l'invio: il promemoria si perde, l'addebito avviene comunque
+            // Permesso revocato tra il controllo e l'invio: il job non lo segna come avvisato e riprova
+            false
         }
     }
 

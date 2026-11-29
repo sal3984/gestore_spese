@@ -38,6 +38,7 @@ class ChargeReminderJobTest {
     private val notifications = shadowOf(context.getSystemService(NotificationManager::class.java))
     private lateinit var db: AppDatabase
     private lateinit var job: ChargeReminderJob
+    private lateinit var upcomingCharges: FindUpcomingChargesUseCase
 
     @Before
     fun setUp() = runBlocking {
@@ -45,11 +46,8 @@ class ChargeReminderJobTest {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         val repository = ExpenseRepository(db.transactionDao(), db.categoryDao(), db.currencyDao(), db.paymentMethodDao(), db.amexDao(), db)
-        job = ChargeReminderJob(
-            prefs,
-            FindUpcomingChargesUseCase(repository) { LocalDate.of(2025, 6, 13) },
-            ChargeReminderNotifier(context, prefs),
-        )
+        upcomingCharges = FindUpcomingChargesUseCase(repository) { LocalDate.of(2025, 6, 13) }
+        job = ChargeReminderJob(prefs, upcomingCharges, ChargeReminderNotifier(context, prefs))
         repository.insertPaymentMethod(PaymentMethodEntity(id = "bank1", name = "Conto", provider = PaymentProvider.CASH))
         repository.insertPaymentMethod(PaymentMethodEntity(id = "visa", name = "Visa", provider = PaymentProvider.CREDIT_CARD_SALDO))
         repository.insertCreditCardDetail(
@@ -137,5 +135,23 @@ class ChargeReminderJobTest {
 
         assertEquals(0, notifications.allNotifications.size)
         assertEquals(null, prefs.getStringSet(ChargeReminderSettings.KEY_NOTIFIED, null))
+    }
+
+    @Test
+    fun aReminderThatFailsToPostIsRetriedNextTime() = runBlocking {
+        prefs.edit { putBoolean(ChargeReminderSettings.KEY_ENABLED, true) }
+        var delivers = false
+        val flaky = object : ChargeNotifier {
+            override fun canNotify() = true
+            override fun notify(charge: FindUpcomingChargesUseCase.UpcomingCharge) = delivers
+        }
+        val flakyJob = ChargeReminderJob(prefs, upcomingCharges, flaky)
+
+        assertEquals(0, flakyJob())
+        assertEquals(emptySet<String>(), prefs.getStringSet(ChargeReminderSettings.KEY_NOTIFIED, null))
+
+        delivers = true
+        assertEquals(1, flakyJob())
+        assertEquals(setOf("visa:2025-05"), prefs.getStringSet(ChargeReminderSettings.KEY_NOTIFIED, null))
     }
 }
