@@ -1,7 +1,6 @@
 package com.expense.management.data
 
 import com.expense.management.domain.model.ActiveCreditCard
-import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.PaymentMethod
 import com.expense.management.domain.model.PaymentMethodDetails
 import com.expense.management.domain.model.PaymentProvider
@@ -39,43 +38,7 @@ class PaymentMethodRepositoryAdapter(
         repository.allPaymentMethods,
         repository.allCreditCardDetails,
     ) { methods, details ->
-        methods
-            .filter {
-                it.provider == PaymentProvider.CREDIT_CARD_SALDO ||
-                    it.provider == PaymentProvider.CREDIT_CARD_REVOLVING ||
-                    it.provider == PaymentProvider.CREDIT_CARD_INSTALLMENT ||
-                    it.provider == PaymentProvider.CREDIT_CARD_AMEX
-            }
-            .mapNotNull { method ->
-                val detail = details.find { it.paymentMethodId == method.id }
-                val provider = method.provider
-                if (provider == PaymentProvider.CREDIT_CARD_AMEX) {
-                    ActiveCreditCard(
-                        id = method.id,
-                        name = method.name,
-                        provider = provider,
-                        cardType = detail?.let { CreditCardType.safeValueOf(it.cardType) } ?: CreditCardType.AMEX_HYBRID,
-                        limit = detail?.limit ?: 0.0,
-                        closingDay = detail?.closingDay ?: 0,
-                        paymentDay = detail?.paymentDay ?: 0,
-                        linkedPaymentMethodId = detail?.linkedPaymentMethodId,
-                    )
-                } else {
-                    detail?.let {
-                        val cardType = CreditCardType.safeValueOf(it.cardType) ?: return@mapNotNull null
-                        ActiveCreditCard(
-                            id = method.id,
-                            name = method.name,
-                            provider = provider,
-                            cardType = cardType,
-                            limit = it.limit,
-                            closingDay = it.closingDay,
-                            paymentDay = it.paymentDay,
-                            linkedPaymentMethodId = it.linkedPaymentMethodId,
-                        )
-                    }
-                }
-            }
+        methods.mapNotNull { method -> method.toActiveCreditCard(details.find { it.paymentMethodId == method.id }) }
     }
 
     override suspend fun savePaymentMethod(method: PaymentMethod, details: PaymentMethodDetails?) {

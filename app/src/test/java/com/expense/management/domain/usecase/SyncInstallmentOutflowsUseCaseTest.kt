@@ -141,6 +141,15 @@ class SyncInstallmentOutflowsUseCaseTest {
         assertEquals(4, bankOutflows().size)
     }
 
+    @Test
+    fun aPlanOnACardTheAppDoesNotShowPaysNothing() = runBlocking {
+        // Senza dettagli la carta non compare tra le carte dell'app: le sue rate non escono in automatico
+        db.openHelper.writableDatabase.execSQL("DELETE FROM credit_card_details WHERE paymentMethodId = 'inst1'")
+
+        assertEquals(0, sync())
+        assertEquals(0, bankOutflows().size)
+    }
+
     private suspend fun bankOutflows() = repository.getAllTransactionsList()
         .filter { it.type == TransactionType.EXPENSE && it.paymentMethodId == "bank1" }
 }

@@ -2,8 +2,7 @@ package com.expense.management.domain.usecase
 
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.InstallmentScheduledPaymentEntity
-import com.expense.management.domain.model.ActiveCreditCard
-import com.expense.management.domain.model.CreditCardType
+import com.expense.management.data.toActiveCreditCard
 import com.expense.management.domain.model.InstallmentStatus
 import java.time.LocalDate
 
@@ -21,18 +20,10 @@ class SyncInstallmentOutflowsUseCase(
     suspend operator fun invoke(): Int {
         var paid = 0
         for (plan in repository.getAllInstallmentPlans()) {
-            val method = repository.getPaymentMethodById(plan.paymentMethodId) ?: continue
-            val detail = repository.getCreditCardDetail(plan.paymentMethodId)
-            val card = ActiveCreditCard(
-                id = method.id,
-                name = method.name,
-                provider = method.provider,
-                cardType = detail?.cardType?.let { CreditCardType.safeValueOf(it) } ?: CreditCardType.INSTALLMENT,
-                limit = detail?.limit ?: 0.0,
-                closingDay = detail?.closingDay ?: 0,
-                paymentDay = detail?.paymentDay ?: 0,
-                linkedPaymentMethodId = detail?.linkedPaymentMethodId,
-            )
+            // Stessa regola della UI: una carta che l'app non mostra non genera uscite
+            val card = repository.getPaymentMethodById(plan.paymentMethodId)
+                ?.toActiveCreditCard(repository.getCreditCardDetail(plan.paymentMethodId))
+                ?: continue
             val dueIds = repository.getScheduledPaymentsByPlan(plan.id)
                 .filter { it.isUnpaid() && it.dueDateOrNull()?.isAfter(today()) == false }
                 .map { it.id }

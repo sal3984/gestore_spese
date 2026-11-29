@@ -1,5 +1,6 @@
 package com.expense.management.data
 
+import com.expense.management.domain.model.ActiveCreditCard
 import com.expense.management.domain.model.BillingCycle
 import com.expense.management.domain.model.CreditCardDetails
 import com.expense.management.domain.model.CreditCardType
@@ -433,4 +434,32 @@ fun BillingCycle.toEntity(): BillingCycleEntity = BillingCycleEntity(
     chosenAmount = chosenAmount,
     settlementTransactionId = settlementTransactionId,
     carriedForward = carriedForward,
+)
+
+/**
+ * Carta di credito come la vedono UI e lavoro automatico: un'unica regola per tutti.
+ * Null se il metodo non e' una carta di credito, o se una carta non Amex non ha dettagli o ha un tipo sconosciuto;
+ * una carta Amex senza dettagli resta valida con i valori di ripiego.
+ */
+fun PaymentMethodEntity.toActiveCreditCard(detail: CreditCardDetailEntity?): ActiveCreditCard? {
+    if (provider !in CREDIT_CARD_PROVIDERS) return null
+    val cardType = detail?.let { CreditCardType.safeValueOf(it.cardType) }
+        ?: if (provider == PaymentProvider.CREDIT_CARD_AMEX) CreditCardType.AMEX_HYBRID else return null
+    return ActiveCreditCard(
+        id = id,
+        name = name,
+        provider = provider,
+        cardType = cardType,
+        limit = detail?.limit ?: 0.0,
+        closingDay = detail?.closingDay ?: 0,
+        paymentDay = detail?.paymentDay ?: 0,
+        linkedPaymentMethodId = detail?.linkedPaymentMethodId,
+    )
+}
+
+private val CREDIT_CARD_PROVIDERS = setOf(
+    PaymentProvider.CREDIT_CARD_SALDO,
+    PaymentProvider.CREDIT_CARD_REVOLVING,
+    PaymentProvider.CREDIT_CARD_INSTALLMENT,
+    PaymentProvider.CREDIT_CARD_AMEX,
 )
