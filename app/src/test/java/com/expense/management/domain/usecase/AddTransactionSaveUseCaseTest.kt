@@ -218,6 +218,31 @@ class AddTransactionSaveUseCaseTest {
     }
 
     @Test
+    fun `a card top-up entered as income still leaves the card as an expense`() {
+        val uiState = AddTransactionUiState(
+            amountText = "100",
+            description = "Ricarica Revolut",
+            type = TransactionType.INCOME,
+            dateStr = todayStr,
+            selectedCategory = "salary",
+            isCreditCard = true,
+            creditCardId = "card_1",
+            isTopUp = true,
+            topUpDestinationId = "revolut",
+        )
+
+        val ready = useCase(uiState, null, categories, listOf(creditCard), dateFormat, locale) as AddTransactionSaveResult.Ready
+
+        val cardSide = ready.transactions.single { it.isCreditCard && !it.id.endsWith("_mirror") }
+        val destination = ready.transactions.single { !it.isCreditCard }
+        assertEquals(TransactionType.EXPENSE, cardSide.type)
+        assertEquals("card_1", cardSide.paymentMethodId)
+        assertEquals(TransactionType.INCOME, destination.type)
+        assertEquals("revolut", destination.paymentMethodId)
+        assertEquals(today.toString(), destination.date)
+    }
+
+    @Test
     fun `should return ready with recurrence transactions`() {
         val uiState = AddTransactionUiState(
             amountText = "50",

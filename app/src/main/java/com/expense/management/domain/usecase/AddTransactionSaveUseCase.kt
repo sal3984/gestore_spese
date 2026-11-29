@@ -34,6 +34,30 @@ class AddTransactionSaveUseCase(private val labels: TransactionLabels = Transact
         dateFormat: String,
         locale: Locale,
         installmentLabel: String = "installment",
+    ): AddTransactionSaveResult = save(
+        // Ricarica di un altro metodo (es. Revolut): i soldi escono da questo metodo, quindi qui e' sempre una spesa.
+        // Su una carta di credito un'entrata sarebbe un rimborso e abbasserebbe l'addebito invece di alzarlo
+        uiState = if (uiState.isTopUp && uiState.topUpDestinationId != null && transactionToEdit == null) {
+            uiState.copy(type = TransactionType.EXPENSE)
+        } else {
+            uiState
+        },
+        transactionToEdit = transactionToEdit,
+        availableCategories = availableCategories,
+        activeCreditCards = activeCreditCards,
+        dateFormat = dateFormat,
+        locale = locale,
+        installmentLabel = installmentLabel,
+    )
+
+    private fun save(
+        uiState: AddTransactionUiState,
+        transactionToEdit: TransactionEntity?,
+        availableCategories: List<CategoryEntity>,
+        activeCreditCards: List<ActiveCreditCard>,
+        dateFormat: String,
+        locale: Locale,
+        installmentLabel: String,
     ): AddTransactionSaveResult {
         val displayFormatter = DateTimeFormatter.ofPattern(dateFormat)
         val amount = uiState.amountText.replace(',', '.').toDoubleOrNull() ?: 0.0
