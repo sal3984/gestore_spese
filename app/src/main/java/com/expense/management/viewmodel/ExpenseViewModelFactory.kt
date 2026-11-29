@@ -8,6 +8,7 @@ import com.expense.management.data.AndroidTransactionLabels
 import com.expense.management.data.AppDatabase
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.PaymentMethodRepositoryAdapter
+import com.expense.management.data.appPreferences
 import com.expense.management.domain.model.AppLockTimer
 import com.expense.management.domain.usecase.CalculateBnplProjectionsUseCase
 import com.expense.management.domain.usecase.CalculateCurrentAccountCashFlowUseCase
@@ -53,7 +54,7 @@ class ExpenseViewModelFactory(
             val currencyUtils = sharedCurrencyUtils ?: CurrencyUtils(
                 AppDatabase.getDatabase(context).currencyDao(),
             )
-            val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+            val prefs = context.appPreferences()
 
             val expensePaymentMethodRepo = PaymentMethodRepositoryAdapter(repository)
             @Suppress("UNCHECKED_CAST")
@@ -90,7 +91,7 @@ class ExpenseViewModelFactory(
                 )
             }
             val paymentMethodRepo = PaymentMethodRepositoryAdapter(repository)
-            val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+            val prefs = context.appPreferences()
             @Suppress("UNCHECKED_CAST")
             return PaymentMethodsViewModel(
                 repository = repository,

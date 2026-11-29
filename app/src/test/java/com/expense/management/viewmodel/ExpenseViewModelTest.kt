@@ -7,8 +7,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.expense.management.data.AppDatabase
 import com.expense.management.data.BillingCycleEntity
 import com.expense.management.data.ExpenseRepository
+import com.expense.management.data.SharedPreferencesReminderPreferences
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
+import com.expense.management.data.appPreferences
 import com.expense.management.domain.model.AppLockTimer
 import com.expense.management.utils.CurrencyUtils
 import io.mockk.mockk
@@ -116,4 +118,18 @@ class ExpenseViewModelTest {
         originalCurrency = "EUR",
         paymentMethodId = if (isCreditCard) "visa1" else "bank1",
     )
+
+    @Test
+    fun theSettingsTheUserChangesAreTheOnesTheReminderWorkerReads() {
+        // Il worker legge da un'altra istanza, come in produzione: stesso file e stesse chiavi del ViewModel
+        val worker = SharedPreferencesReminderPreferences(ApplicationProvider.getApplicationContext<Context>().appPreferences())
+
+        viewModel.updateChargeRemindersEnabled(true)
+        viewModel.updateIsAmountHidden(true)
+        viewModel.updateCurrency("CHF")
+
+        assertTrue(worker.chargeRemindersEnabled)
+        assertTrue(worker.isAmountHidden)
+        assertEquals("CHF", worker.currencySymbol)
+    }
 }

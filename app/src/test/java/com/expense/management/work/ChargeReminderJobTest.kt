@@ -3,19 +3,21 @@ package com.expense.management.work
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
-import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.expense.management.data.AppDatabase
+import com.expense.management.data.AppPreferenceKeys
 import com.expense.management.data.BillingCycleEntity
 import com.expense.management.data.CreditCardDetailEntity
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.PaymentMethodEntity
+import com.expense.management.data.SharedPreferencesReminderPreferences
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
+import com.expense.management.data.appPreferences
 import com.expense.management.domain.model.PaymentProvider
 import com.expense.management.domain.usecase.FindUpcomingChargesUseCase
 import kotlinx.coroutines.runBlocking
@@ -34,7 +36,8 @@ import java.time.LocalDate
 class ChargeReminderJobTest {
 
     private val context: Application = ApplicationProvider.getApplicationContext()
-    private val prefs = context.getSharedPreferences(ChargeReminderSettings.PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = context.appPreferences()
+    private val preferences = SharedPreferencesReminderPreferences(prefs)
     private val notifications = shadowOf(context.getSystemService(NotificationManager::class.java))
     private lateinit var db: AppDatabase
     private lateinit var job: ChargeReminderJob
@@ -47,7 +50,7 @@ class ChargeReminderJobTest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         val repository = ExpenseRepository(db.transactionDao(), db.categoryDao(), db.currencyDao(), db.paymentMethodDao(), db.amexDao(), db)
         upcomingCharges = FindUpcomingChargesUseCase(repository) { LocalDate.of(2025, 6, 13) }
-        job = ChargeReminderJob(prefs, upcomingCharges, ChargeReminderNotifier(context, prefs))
+        job = ChargeReminderJob(preferences, upcomingCharges, ChargeReminderNotifier(context, preferences))
         repository.insertPaymentMethod(PaymentMethodEntity(id = "bank1", name = "Conto", provider = PaymentProvider.CASH))
         repository.insertPaymentMethod(PaymentMethodEntity(id = "visa", name = "Visa", provider = PaymentProvider.CREDIT_CARD_SALDO))
         repository.insertCreditCardDetail(
@@ -96,7 +99,7 @@ class ChargeReminderJobTest {
 
     @Test
     fun remindsTheChargeOnceWithCardAmountDateAndAStatementShortcut() = runBlocking {
-        prefs.edit { putBoolean(ChargeReminderSettings.KEY_ENABLED, true) }
+        preferences.chargeRemindersEnabled = true
 
         assertEquals(1, job())
         assertEquals(0, job())
@@ -108,15 +111,13 @@ class ChargeReminderJobTest {
         assertEquals("Un addebito carta è in arrivo", notification.publicVersion.extras.getString(NotificationCompat.EXTRA_TITLE))
         val tap = shadowOf(notification.contentIntent).savedIntent
         assertEquals("visa", tap.getStringExtra(com.expense.management.MainActivity.EXTRA_CARD_STATEMENT_ID))
-        assertEquals(setOf("visa:2025-05"), prefs.getStringSet(ChargeReminderSettings.KEY_NOTIFIED, null))
+        assertEquals(setOf("visa:2025-05"), prefs.getStringSet(AppPreferenceKeys.CHARGE_REMINDERS_NOTIFIED, null))
     }
 
     @Test
     fun hiddenAmountsStayHiddenInTheNotification() = runBlocking {
-        prefs.edit {
-            putBoolean(ChargeReminderSettings.KEY_ENABLED, true)
-            putBoolean(ChargeReminderSettings.KEY_HIDE_AMOUNT, true)
-        }
+        preferences.chargeRemindersEnabled = true
+        prefs.edit { putBoolean(AppPreferenceKeys.HIDE_AMOUNT, true) }
 
         job()
 
@@ -128,30 +129,30 @@ class ChargeReminderJobTest {
 
     @Test
     fun withoutPermissionNothingIsSentOrMarkedAsReminded() = runBlocking {
-        prefs.edit { putBoolean(ChargeReminderSettings.KEY_ENABLED, true) }
+        preferences.chargeRemindersEnabled = true
         shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
         assertEquals(0, job())
 
         assertEquals(0, notifications.allNotifications.size)
-        assertEquals(null, prefs.getStringSet(ChargeReminderSettings.KEY_NOTIFIED, null))
+        assertEquals(null, prefs.getStringSet(AppPreferenceKeys.CHARGE_REMINDERS_NOTIFIED, null))
     }
 
     @Test
     fun aReminderThatFailsToPostIsRetriedNextTime() = runBlocking {
-        prefs.edit { putBoolean(ChargeReminderSettings.KEY_ENABLED, true) }
+        preferences.chargeRemindersEnabled = true
         var delivers = false
         val flaky = object : ChargeNotifier {
             override fun canNotify() = true
             override fun notify(charge: FindUpcomingChargesUseCase.UpcomingCharge) = delivers
         }
-        val flakyJob = ChargeReminderJob(prefs, upcomingCharges, flaky)
+        val flakyJob = ChargeReminderJob(preferences, upcomingCharges, flaky)
 
         assertEquals(0, flakyJob())
-        assertEquals(emptySet<String>(), prefs.getStringSet(ChargeReminderSettings.KEY_NOTIFIED, null))
+        assertEquals(emptySet<String>(), prefs.getStringSet(AppPreferenceKeys.CHARGE_REMINDERS_NOTIFIED, null))
 
         delivers = true
         assertEquals(1, flakyJob())
-        assertEquals(setOf("visa:2025-05"), prefs.getStringSet(ChargeReminderSettings.KEY_NOTIFIED, null))
+        assertEquals(setOf("visa:2025-05"), prefs.getStringSet(AppPreferenceKeys.CHARGE_REMINDERS_NOTIFIED, null))
     }
 }

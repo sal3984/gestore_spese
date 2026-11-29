@@ -9,6 +9,8 @@ import androidx.work.WorkerParameters
 import com.expense.management.data.AndroidTransactionLabels
 import com.expense.management.data.AppDatabase
 import com.expense.management.data.ExpenseRepository
+import com.expense.management.data.SharedPreferencesReminderPreferences
+import com.expense.management.data.appPreferences
 import com.expense.management.domain.usecase.AssignBillingCycleUseCase
 import com.expense.management.domain.usecase.CloseBillingCycleUseCase
 import com.expense.management.domain.usecase.FindUpcomingChargesUseCase
@@ -47,8 +49,8 @@ class DailyMaintenanceWorker @JvmOverloads constructor(
         }
 
         fun remindersFor(context: Context): ChargeReminderJob {
-            val prefs = context.getSharedPreferences(ChargeReminderSettings.PREFS_NAME, Context.MODE_PRIVATE)
-            return ChargeReminderJob(prefs, FindUpcomingChargesUseCase(repositoryFor(context)), ChargeReminderNotifier(context, prefs))
+            val preferences = SharedPreferencesReminderPreferences(context.appPreferences())
+            return ChargeReminderJob(preferences, FindUpcomingChargesUseCase(repositoryFor(context)), ChargeReminderNotifier(context, preferences))
         }
 
         private fun repositoryFor(context: Context): ExpenseRepository {

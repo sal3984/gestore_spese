@@ -6,28 +6,18 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.edit
 import com.expense.management.MainActivity
 import com.expense.management.R
+import com.expense.management.domain.repository.ReminderPreferences
 import com.expense.management.domain.usecase.FindUpcomingChargesUseCase
 import com.expense.management.domain.usecase.FindUpcomingChargesUseCase.UpcomingCharge
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-/** Preferenze del promemoria addebiti, condivise tra Impostazioni e worker. */
-object ChargeReminderSettings {
-    const val PREFS_NAME = "prefs"
-    const val KEY_ENABLED = "charge_reminders_enabled"
-    const val KEY_NOTIFIED = "charge_reminders_notified"
-    const val KEY_CURRENCY = "currency"
-    const val KEY_HIDE_AMOUNT = "hide_amount"
-}
 
 /** Chi mostra il promemoria: separato dal job per poterlo provare senza il sistema delle notifiche. */
 interface ChargeNotifier {
@@ -43,22 +33,21 @@ interface ChargeNotifier {
  * l'invio fallisce, il promemoria resta da fare e si riprova al giro successivo.
  */
 class ChargeReminderJob(
-    private val prefs: SharedPreferences,
+    private val preferences: ReminderPreferences,
     private val findUpcomingCharges: FindUpcomingChargesUseCase,
     private val notifier: ChargeNotifier,
 ) {
     /** Numero di promemoria inviati. */
     suspend operator fun invoke(): Int {
-        if (!prefs.getBoolean(ChargeReminderSettings.KEY_ENABLED, false) || !notifier.canNotify()) return 0
-        val notified = prefs.getStringSet(ChargeReminderSettings.KEY_NOTIFIED, emptySet()).orEmpty()
-        val reminders = findUpcomingCharges.reminders(notified)
+        if (!preferences.chargeRemindersEnabled || !notifier.canNotify()) return 0
+        val reminders = findUpcomingCharges.reminders(preferences.remindedCycleIds)
         val failedIds = reminders.toNotify.filterNot { notifier.notify(it) }.map { it.cycleId }.toSet()
-        prefs.edit { putStringSet(ChargeReminderSettings.KEY_NOTIFIED, reminders.notifiedIds - failedIds) }
+        preferences.remindedCycleIds = reminders.notifiedIds - failedIds
         return reminders.toNotify.size - failedIds.size
     }
 }
 
-class ChargeReminderNotifier(private val context: Context, private val prefs: SharedPreferences) : ChargeNotifier {
+class ChargeReminderNotifier(private val context: Context, private val preferences: ReminderPreferences) : ChargeNotifier {
 
     override fun canNotify(): Boolean {
         val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -70,11 +59,10 @@ class ChargeReminderNotifier(private val context: Context, private val prefs: Sh
         if (!canNotify()) return false
         ensureChannel()
         val date = charge.dueDate.format(DateTimeFormatter.ofPattern("dd/MM"))
-        val amount = if (prefs.getBoolean(ChargeReminderSettings.KEY_HIDE_AMOUNT, false)) {
+        val amount = if (preferences.isAmountHidden) {
             "*****"
         } else {
-            val symbol = prefs.getString(ChargeReminderSettings.KEY_CURRENCY, "€") ?: "€"
-            "$symbol ${String.format(Locale.getDefault(), "%.2f", charge.amount)}"
+            "${preferences.currencySymbol} ${String.format(Locale.getDefault(), "%.2f", charge.amount)}"
         }
         val title = context.getString(R.string.charge_reminder_title, charge.cardName)
         // Sulla schermata di blocco solo che c'e' un addebito, senza carta ne' importo

@@ -5,11 +5,13 @@ import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.expense.management.data.AmexPagoFlexPlanEntity
+import com.expense.management.data.AppPreferenceKeys
 import com.expense.management.data.BackupData
 import com.expense.management.data.CategoryEntity
 import com.expense.management.data.CurrencyRate
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.InstallmentScheduledPaymentEntity
+import com.expense.management.data.SharedPreferencesReminderPreferences
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.data.isCycleSettlement
@@ -27,6 +29,7 @@ import com.expense.management.domain.model.DeleteType
 import com.expense.management.domain.model.InstallmentStatus
 import com.expense.management.domain.model.ReceiptScanResult
 import com.expense.management.domain.model.ReportData
+import com.expense.management.domain.repository.ReminderPreferences
 import com.expense.management.domain.usecase.ApplyAmexPlanRecalculationUseCase
 import com.expense.management.domain.usecase.CalculateCurrentAccountCashFlowUseCase
 import com.expense.management.domain.usecase.CalculateReportUseCase
@@ -42,7 +45,6 @@ import com.expense.management.domain.usecase.SaveTransactionUseCase
 import com.expense.management.domain.usecase.ScanReceiptUseCase
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.utils.CurrencyUtils
-import com.expense.management.work.ChargeReminderSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,9 +82,7 @@ class ExpenseViewModel(
 ) : ViewModel() {
 
     companion object {
-        private const val KEY_CURRENCY = "currency"
         private const val KEY_DATE_FORMAT = "date_format"
-        private const val KEY_HIDE_AMOUNT = "hide_amount"
 
         /** Data limite per contare tutti gli acquisti di un ciclo, anche futuri (confronto tra stringhe ISO). */
         private val ALL_PURCHASES: LocalDate = LocalDate.of(9999, 12, 31)
@@ -195,19 +195,20 @@ class ExpenseViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // --- STATO IMPOSTAZIONI ---
-    private val _currency = MutableStateFlow(prefs?.getString(KEY_CURRENCY, "€") ?: "€")
+    private val _currency = MutableStateFlow(prefs?.getString(AppPreferenceKeys.CURRENCY, AppPreferenceKeys.DEFAULT_CURRENCY) ?: AppPreferenceKeys.DEFAULT_CURRENCY)
     val currency = _currency.asStateFlow()
 
     private val _dateFormat = MutableStateFlow(prefs?.getString(KEY_DATE_FORMAT, "dd/MM/yyyy") ?: "dd/MM/yyyy")
     val dateFormat = _dateFormat.asStateFlow()
 
-    private val _isAmountHidden = MutableStateFlow(prefs?.getBoolean(KEY_HIDE_AMOUNT, false) ?: false)
+    private val _isAmountHidden = MutableStateFlow(prefs?.getBoolean(AppPreferenceKeys.HIDE_AMOUNT, false) ?: false)
     val isAmountHidden = _isAmountHidden.asStateFlow()
 
     private val _isBiometricEnabled = MutableStateFlow(prefs?.getBoolean(KEY_BIOMETRIC_ENABLED, false) ?: false)
     val isBiometricEnabled = _isBiometricEnabled.asStateFlow()
 
-    private val _chargeRemindersEnabled = MutableStateFlow(prefs?.getBoolean(ChargeReminderSettings.KEY_ENABLED, false) ?: false)
+    private val reminderPreferences: ReminderPreferences? = prefs?.let { SharedPreferencesReminderPreferences(it) }
+    private val _chargeRemindersEnabled = MutableStateFlow(reminderPreferences?.chargeRemindersEnabled ?: false)
     val chargeRemindersEnabled = _chargeRemindersEnabled.asStateFlow()
 
     private val _ccPaymentMode = MutableStateFlow(prefs?.getString(KEY_CC_PAYMENT_MODE, "single") ?: "single")
@@ -391,7 +392,7 @@ class ExpenseViewModel(
     // Aggiornamento Impostazioni
     fun updateCurrency(symbol: String) {
         _currency.value = symbol
-        prefs?.edit { putString(KEY_CURRENCY, symbol) }
+        prefs?.edit { putString(AppPreferenceKeys.CURRENCY, symbol) }
     }
 
     fun updateDateFormat(format: String) {
@@ -406,13 +407,13 @@ class ExpenseViewModel(
 
     fun updateIsAmountHidden(isHidden: Boolean) {
         _isAmountHidden.value = isHidden
-        prefs?.edit { putBoolean(KEY_HIDE_AMOUNT, isHidden) }
+        prefs?.edit { putBoolean(AppPreferenceKeys.HIDE_AMOUNT, isHidden) }
     }
 
     fun toggleAmountHidden() {
         val newValue = !_isAmountHidden.value
         _isAmountHidden.value = newValue
-        prefs?.edit { putBoolean(KEY_HIDE_AMOUNT, newValue) }
+        prefs?.edit { putBoolean(AppPreferenceKeys.HIDE_AMOUNT, newValue) }
     }
 
     fun updateBiometricEnabled(isEnabled: Boolean) {
@@ -422,7 +423,7 @@ class ExpenseViewModel(
 
     fun updateChargeRemindersEnabled(isEnabled: Boolean) {
         _chargeRemindersEnabled.value = isEnabled
-        prefs?.edit { putBoolean(ChargeReminderSettings.KEY_ENABLED, isEnabled) }
+        reminderPreferences?.chargeRemindersEnabled = isEnabled
     }
 
     fun updateCsvExportColumns(columns: Set<String>) {
