@@ -22,6 +22,7 @@ import com.expense.management.domain.model.BnplProjection
 import com.expense.management.domain.model.CardStatement
 import com.expense.management.domain.model.CreditCardSummary
 import com.expense.management.domain.model.CreditCardType
+import com.expense.management.domain.model.InstallmentStatus
 import com.expense.management.domain.model.PaymentMethodDetails
 import com.expense.management.domain.model.PaymentProvider
 import com.expense.management.domain.model.SatispayStatus
@@ -172,7 +173,7 @@ class PaymentMethodsViewModel(
         cycleIdsByCard.mapValues { (_, cycleIds) ->
             plans
                 .filter { it.cycleId in cycleIds }
-                .flatMap { plan -> payments.filter { it.planId == plan.id && it.status == "PAID" } }
+                .flatMap { plan -> payments.filter { it.planId == plan.id && it.status == InstallmentStatus.PAID } }
                 .sumOf { it.amount }
         }
     }.flowOn(Dispatchers.Default)

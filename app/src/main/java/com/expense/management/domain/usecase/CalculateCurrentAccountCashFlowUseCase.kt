@@ -5,6 +5,7 @@ import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.domain.model.CurrentAccountCashFlow
 import com.expense.management.domain.model.CycleCharge
+import com.expense.management.domain.model.InstallmentStatus
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -32,7 +33,7 @@ class CalculateCurrentAccountCashFlowUseCase {
             .filter { it.effectiveDate.inMonth(targetMonth) }
             .sumOf { it.amount }
         val pendingGenericOutflow = genericScheduledPayments
-            .filter { it.status == "PENDING" && it.expenseTransactionId == null && it.dueDate.inMonth(targetMonth) }
+            .filter { it.status == InstallmentStatus.PENDING && it.expenseTransactionId == null && it.dueDate.inMonth(targetMonth) }
             .sumOf { it.amount }
         val upcomingCardCharges = cardCharges
             .filter { it.amount > 0.0 && YearMonth.from(it.dueDate) == targetMonth }

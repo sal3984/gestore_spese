@@ -24,6 +24,7 @@ import com.expense.management.domain.model.CurrentAccountCashFlow
 import com.expense.management.domain.model.DashboardWidget
 import com.expense.management.domain.model.DefaultCategoryNames
 import com.expense.management.domain.model.DeleteType
+import com.expense.management.domain.model.InstallmentStatus
 import com.expense.management.domain.model.ReceiptScanResult
 import com.expense.management.domain.model.ReportData
 import com.expense.management.domain.usecase.ApplyAmexPlanRecalculationUseCase
@@ -358,7 +359,7 @@ class ExpenseViewModel(
 
             if (planBeforeDelete != null && cycleBeforeDelete != null) {
                 val plan = repository.getAmexPagoFlexPlanById(planBeforeDelete.id) ?: return@launch
-                val paidCount = repository.getAmexScheduledPaymentsForPlan(plan.id).count { it.status == "PAID" }
+                val paidCount = repository.getAmexScheduledPaymentsForPlan(plan.id).count { it.status == InstallmentStatus.PAID }
                 val remainingMonths = plan.installmentCount - paidCount
                 if (remainingMonths <= 0) return@launch
                 val strategy = if (plan.planType == "FIXED_AMOUNT") {

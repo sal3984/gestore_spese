@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import com.expense.management.domain.model.InstallmentStatus
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -142,10 +143,10 @@ interface PaymentMethodDao {
     @Query("SELECT * FROM installment_scheduled_payments")
     suspend fun getAllScheduledPaymentsList(): List<InstallmentScheduledPaymentEntity>
 
-    @Query("SELECT * FROM installment_scheduled_payments WHERE planId = :planId AND status = 'PENDING' ORDER BY dueDate ASC LIMIT 1")
+    @Query("SELECT * FROM installment_scheduled_payments WHERE planId = :planId AND status = '${InstallmentStatus.PENDING}' ORDER BY dueDate ASC LIMIT 1")
     suspend fun getNextPendingScheduledPayment(planId: String): InstallmentScheduledPaymentEntity?
 
-    @Query("SELECT isp.* FROM installment_scheduled_payments isp INNER JOIN credit_card_installment_plans ccip ON isp.planId = ccip.id WHERE ccip.paymentMethodId = :paymentMethodId AND isp.status = 'PENDING' ORDER BY isp.dueDate ASC")
+    @Query("SELECT isp.* FROM installment_scheduled_payments isp INNER JOIN credit_card_installment_plans ccip ON isp.planId = ccip.id WHERE ccip.paymentMethodId = :paymentMethodId AND isp.status = '${InstallmentStatus.PENDING}' ORDER BY isp.dueDate ASC")
     fun getPendingScheduledPaymentsByCardFlow(paymentMethodId: String): Flow<List<InstallmentScheduledPaymentEntity>>
 
     @Query("UPDATE installment_scheduled_payments SET status = :status, expenseTransactionId = :expenseTransactionId WHERE id = :paymentId")
@@ -154,12 +155,12 @@ interface PaymentMethodDao {
     @Query("SELECT * FROM installment_scheduled_payments WHERE expenseTransactionId = :transactionId LIMIT 1")
     suspend fun getScheduledPaymentByExpenseTxId(transactionId: String): InstallmentScheduledPaymentEntity?
 
-    @Query("UPDATE installment_scheduled_payments SET status = 'PENDING', expenseTransactionId = NULL WHERE id = :paymentId")
+    @Query("UPDATE installment_scheduled_payments SET status = '${InstallmentStatus.PENDING}', expenseTransactionId = NULL WHERE id = :paymentId")
     suspend fun revertScheduledPaymentToPending(paymentId: String)
 
     @Query("DELETE FROM installment_scheduled_payments WHERE planId = :planId")
     suspend fun deleteScheduledPaymentsByPlan(planId: String)
 
-    @Query("DELETE FROM installment_scheduled_payments WHERE planId = :planId AND status = 'PENDING'")
+    @Query("DELETE FROM installment_scheduled_payments WHERE planId = :planId AND status = '${InstallmentStatus.PENDING}'")
     suspend fun deletePendingScheduledPaymentsByPlan(planId: String)
 }

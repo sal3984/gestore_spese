@@ -3,6 +3,7 @@ package com.expense.management.domain.usecase
 import com.expense.management.data.AmexPagoFlexPlanEntity
 import com.expense.management.data.AmexPagoFlexScheduledPaymentEntity
 import com.expense.management.domain.model.AmexInstallmentStrategy
+import com.expense.management.domain.model.InstallmentStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.ceil
@@ -24,11 +25,11 @@ class RecalculateAmexInstallmentPlanUseCase(
 
         require(existingPlan.totalAmount > 0.0) { "Importo totale deve essere maggiore di zero" }
         val paidPayments = existingPayments
-            .filter { it.status == "PAID" }
+            .filter { it.status == InstallmentStatus.PAID }
             .sortedBy { it.sequenceNumber }
 
         val pendingPayments = existingPayments
-            .filter { it.status != "PAID" }
+            .filter { it.status != InstallmentStatus.PAID }
             .sortedBy { it.sequenceNumber }
 
         val paidCount = paidPayments.size

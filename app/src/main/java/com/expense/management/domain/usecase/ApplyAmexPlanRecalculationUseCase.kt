@@ -2,6 +2,7 @@ package com.expense.management.domain.usecase
 
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.domain.model.AmexInstallmentStrategy
+import com.expense.management.domain.model.InstallmentStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -15,7 +16,7 @@ class ApplyAmexPlanRecalculationUseCase(private val repository: ExpenseRepositor
             val plan = repository.getAmexPagoFlexPlanById(planId) ?: return@withTransaction
             val existingPayments = repository.getAmexScheduledPaymentsForPlan(planId)
             val syncedPending = existingPayments
-                .filter { it.status == "PENDING" && it.expenseTransactionId != null }
+                .filter { it.status == InstallmentStatus.PENDING && it.expenseTransactionId != null }
             val syncedByMonth = syncedPending.associate { it.dueDate.take(7) to it.expenseTransactionId!! }
             val today = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
             val (updatedPlan, newPendingPayments) = RecalculateAmexInstallmentPlanUseCase().execute(

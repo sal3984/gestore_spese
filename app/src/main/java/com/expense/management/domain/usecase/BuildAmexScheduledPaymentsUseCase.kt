@@ -2,6 +2,7 @@ package com.expense.management.domain.usecase
 
 import com.expense.management.data.AmexPagoFlexScheduledPaymentEntity
 import com.expense.management.domain.model.AmexInstallmentStrategy
+import com.expense.management.domain.model.InstallmentStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -52,7 +53,7 @@ class BuildAmexScheduledPaymentsUseCase {
                 sequenceNumber = index + 1,
                 dueDate = dueDate.format(DateTimeFormatter.ISO_LOCAL_DATE),
                 amount = amount,
-                status = "PENDING",
+                status = InstallmentStatus.PENDING,
                 expenseTransactionId = null,
             )
         }

@@ -4,6 +4,7 @@ import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.InstallmentScheduledPaymentEntity
 import com.expense.management.domain.model.ActiveCreditCard
 import com.expense.management.domain.model.CreditCardType
+import com.expense.management.domain.model.InstallmentStatus
 import java.time.LocalDate
 
 /**
@@ -47,10 +48,10 @@ class SyncInstallmentOutflowsUseCase(
                         ?: generatePayment.execute(card, payment.amount, requireNotNull(payment.dueDateOrNull()), categories, sourceRef)
                             .onEach { repository.insertTransaction(it) }
                             .first().id
-                    repository.updateScheduledPaymentStatus(payment.id, "PAID", outflowId)
+                    repository.updateScheduledPaymentStatus(payment.id, InstallmentStatus.PAID, outflowId)
                     paid++
                 }
-                val paidCount = repository.getScheduledPaymentsByPlan(plan.id).count { it.status == "PAID" }
+                val paidCount = repository.getScheduledPaymentsByPlan(plan.id).count { it.status == InstallmentStatus.PAID }
                 repository.updateInstallmentPlanPaidCount(plan.id, paidCount)
             }
         }
@@ -58,7 +59,7 @@ class SyncInstallmentOutflowsUseCase(
     }
 
     private fun InstallmentScheduledPaymentEntity.isUnpaid() =
-        status == "PENDING" && expenseTransactionId == null
+        status == InstallmentStatus.PENDING && expenseTransactionId == null
 
     private fun InstallmentScheduledPaymentEntity.dueDateOrNull(): LocalDate? =
         runCatching { LocalDate.parse(dueDate) }.getOrNull()

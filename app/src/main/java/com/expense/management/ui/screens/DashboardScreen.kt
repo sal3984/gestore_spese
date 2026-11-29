@@ -101,6 +101,7 @@ import com.expense.management.domain.model.CreditCardSummary
 import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.CycleCharge
 import com.expense.management.domain.model.DeleteType
+import com.expense.management.domain.model.InstallmentStatus
 import com.expense.management.ui.model.TransactionToDelete
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.ui.theme.AppTheme
@@ -579,7 +580,7 @@ fun DashboardScreen(
                                     )
                                     if (card.cardType == CreditCardType.INSTALLMENT && nextPlan != null) {
                                         val planScheduled = scheduledByPlan[nextPlan.id].orEmpty()
-                                        val pendingPayments = planScheduled.filter { it.status == "PENDING" }
+                                        val pendingPayments = planScheduled.filter { it.status == InstallmentStatus.PENDING }
                                         val needsUpdate = totalUtilizedForDisplay > nextPlan.totalAmount
                                         if (needsUpdate) {
                                             Card(

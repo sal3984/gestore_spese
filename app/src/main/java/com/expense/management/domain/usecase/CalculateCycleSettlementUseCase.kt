@@ -5,6 +5,7 @@ import com.expense.management.data.BillingCycleEntity
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.domain.model.CycleDueBreakdown
 import com.expense.management.domain.model.CyclePaymentMode
+import com.expense.management.domain.model.InstallmentStatus
 import com.expense.management.domain.model.PaymentProvider
 import java.time.LocalDate
 
@@ -36,7 +37,7 @@ class CalculateCycleSettlementUseCase(private val repository: ExpenseRepository)
         // Rate non ancora pagate, o pagate proprio da questo addebito (riallineamento)
         val payable = repository.getAmexPagoFlexPlansForPaymentMethod(cycle.paymentMethodId)
             .flatMap { repository.getAmexScheduledPaymentsForPlan(it.id) }
-            .filter { it.status == PENDING || (settlementId != null && it.expenseTransactionId == settlementId) }
+            .filter { it.status == InstallmentStatus.PENDING || (settlementId != null && it.expenseTransactionId == settlementId) }
         val due = amexDue.execute(
             purchases = totals.purchases,
             credits = totals.credits,
@@ -50,10 +51,6 @@ class CalculateCycleSettlementUseCase(private val repository: ExpenseRepository)
         )
         return Settlement(due.charge, amexDue.installmentsDueWith(dueDate, payable))
     }
-
-    private companion object {
-        const val PENDING = "PENDING"
-    }
 }
 
 /**
@@ -66,6 +63,6 @@ internal suspend fun ExpenseRepository.markInstallmentsPaidBy(
 ) {
     installments.forEach { markAmexScheduledPaymentAsPaid(it.id, settlementId) }
     installments.map { it.planId }.distinct().forEach { planId ->
-        updateAmexPagoFlexPaidCount(planId, getAmexScheduledPaymentsForPlan(planId).count { it.status == "PAID" })
+        updateAmexPagoFlexPaidCount(planId, getAmexScheduledPaymentsForPlan(planId).count { it.status == InstallmentStatus.PAID })
     }
 }

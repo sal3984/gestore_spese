@@ -3,6 +3,7 @@ package com.expense.management.domain.usecase
 import com.expense.management.data.CreditCardInstallmentPlanEntity
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.data.InstallmentScheduledPaymentEntity
+import com.expense.management.domain.model.InstallmentStatus
 import java.util.UUID
 
 /**
@@ -39,8 +40,8 @@ class SaveInstallmentPlanUseCase(private val repository: ExpenseRepository) {
         val existingPlan = repository.getInstallmentPlanByCard(paymentMethodId)
         if (existingPlan != null) {
             val existingPayments = repository.getScheduledPaymentsByPlan(existingPlan.id)
-            val paidCount = existingPayments.count { it.status == "PAID" }
-            val paidAmount = existingPayments.filter { it.status == "PAID" }.sumOf { it.amount }
+            val paidCount = existingPayments.count { it.status == InstallmentStatus.PAID }
+            val paidAmount = existingPayments.filter { it.status == InstallmentStatus.PAID }.sumOf { it.amount }
             val newTotal = existingPlan.totalAmount + totalAmount
             val residual = newTotal - paidAmount
             val newInstallmentAmount = residual / installmentCount
@@ -98,7 +99,7 @@ class SaveInstallmentPlanUseCase(private val repository: ExpenseRepository) {
                 planId = planId,
                 dueDate = "%04d-%02d-%02d".format(year, month, baseDay),
                 amount = amount,
-                status = "PENDING",
+                status = InstallmentStatus.PENDING,
             )
         }
     }

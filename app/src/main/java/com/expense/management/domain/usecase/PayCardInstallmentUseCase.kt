@@ -2,6 +2,7 @@ package com.expense.management.domain.usecase
 
 import com.expense.management.data.ExpenseRepository
 import com.expense.management.domain.model.ActiveCreditCard
+import com.expense.management.domain.model.InstallmentStatus
 import java.time.LocalDate
 
 /**
@@ -26,8 +27,8 @@ class PayCardInstallmentUseCase(
             ?: generatePayment.execute(card, nextPayment.amount, date, repository.getAllCategories(), sourceRef)
                 .onEach { repository.insertTransaction(it) }
                 .first().id
-        repository.updateScheduledPaymentStatus(nextPayment.id, "PAID", outflowId)
-        val paidCount = repository.getScheduledPaymentsByPlan(planId).count { it.status == "PAID" }
+        repository.updateScheduledPaymentStatus(nextPayment.id, InstallmentStatus.PAID, outflowId)
+        val paidCount = repository.getScheduledPaymentsByPlan(planId).count { it.status == InstallmentStatus.PAID }
         repository.updateInstallmentPlanPaidCount(planId, paidCount)
     }
 }

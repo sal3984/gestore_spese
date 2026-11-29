@@ -12,6 +12,7 @@ import com.expense.management.domain.model.BillingCycle
 import com.expense.management.domain.model.CardStatement
 import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.CycleStatus
+import com.expense.management.domain.model.InstallmentStatus
 import com.expense.management.domain.model.StatementCycle
 import com.expense.management.domain.model.StatementEntry
 import com.expense.management.domain.model.StatementInstallment
@@ -87,13 +88,13 @@ class GetCardStatementUseCase(
 
         fun statementPlans(cycleDueDates: Map<String, String>): List<StatementPagoFlexPlan> = plans.map { plan ->
             val planPayments = payments.filter { it.planId == plan.id }
-            val pending = planPayments.filter { it.status == PENDING }
+            val pending = planPayments.filter { it.status == InstallmentStatus.PENDING }
             StatementPagoFlexPlan(
                 planId = plan.id,
                 description = description(plan),
                 totalAmount = plan.totalAmount,
                 installmentCount = plan.installmentCount,
-                paidCount = planPayments.count { it.status != PENDING },
+                paidCount = planPayments.count { it.status != InstallmentStatus.PENDING },
                 installmentAmount = plan.installmentAmount,
                 remaining = (pending.sumOf { it.amount } * 100).roundToLong() / 100.0,
                 nextDueDate = pending.mapNotNull { runCatching { LocalDate.parse(it.dueDate) }.getOrNull() }.minOrNull(),
@@ -125,9 +126,9 @@ class GetCardStatementUseCase(
             settlementTransactionId != null -> pagoFlex.payments.filter { it.expenseTransactionId == settlementTransactionId }
             status == CycleStatus.PAID -> amexDue.installmentsDueWith(
                 dueDate,
-                pagoFlex.payments.filter { it.status != PENDING && it.expenseTransactionId !in settlementsById },
+                pagoFlex.payments.filter { it.status != InstallmentStatus.PENDING && it.expenseTransactionId !in settlementsById },
             )
-            else -> amexDue.installmentsDueWith(dueDate, pagoFlex.payments.filter { it.status == PENDING })
+            else -> amexDue.installmentsDueWith(dueDate, pagoFlex.payments.filter { it.status == InstallmentStatus.PENDING })
         }
         val spending = current.sumOf { if (it.isCredit) -it.amount else it.amount }.toCents()
         val total = if (pagoFlex == null) {
@@ -175,7 +176,6 @@ class GetCardStatementUseCase(
     private fun Double.toCents(): Double = (this * 100).roundToLong() / 100.0
 
     private companion object {
-        const val PENDING = "PENDING"
         const val FIXED_AMOUNT = "FIXED_AMOUNT"
         val amexDue = CalculateAmexCycleDueUseCase()
     }

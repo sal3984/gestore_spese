@@ -5,6 +5,7 @@ import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.expense.management.domain.model.InstallmentStatus
 import kotlinx.coroutines.flow.Flow
 
 /** Totali di un ciclo ricavati dalle transazioni collegate: nessun contatore memorizzato. */
@@ -43,7 +44,7 @@ private const val PAID_INSTALLMENTS =
 private const val INSTALLMENTS_IN_DUE_MONTH =
     "COALESCE((SELECT SUM(sp.amount) FROM amex_pagoflex_scheduled_payments sp " +
         "JOIN amex_pagoflex_plans pl ON pl.id = sp.planId JOIN billing_cycles pc ON pc.id = pl.cycleId " +
-        "WHERE pc.paymentMethodId = c.paymentMethodId AND sp.status = 'PENDING' " +
+        "WHERE pc.paymentMethodId = c.paymentMethodId AND sp.status = '${InstallmentStatus.PENDING}' " +
         "AND substr(sp.dueDate, 1, 7) = substr(c.dueDate, 1, 7)), 0)"
 
 private const val UNSETTLED_EXPOSURE_BY_CARD =
@@ -61,7 +62,7 @@ private const val UNSETTLED_EXPOSURE_BY_CARD =
         "SELECT c.paymentMethodId, 'OPEN', NULL, COALESCE(SUM(sp.amount), 0) " +
         "FROM amex_pagoflex_scheduled_payments sp " +
         "JOIN amex_pagoflex_plans pl ON pl.id = sp.planId JOIN billing_cycles c ON c.id = pl.cycleId " +
-        "WHERE sp.status = 'PENDING' GROUP BY c.paymentMethodId" +
+        "WHERE sp.status = '${InstallmentStatus.PENDING}' GROUP BY c.paymentMethodId" +
         ") " +
         "GROUP BY paymentMethodId " +
         "HAVING SUM(CASE WHEN status != 'PAID' OR (settlementId IS NOT NULL AND owed > 0.005) THEN 1 ELSE 0 END) > 0"

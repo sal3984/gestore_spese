@@ -10,6 +10,7 @@ import com.expense.management.data.PaymentMethodEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.isCycleSettlement
 import com.expense.management.domain.model.CreditCardType
+import com.expense.management.domain.model.InstallmentStatus
 import com.expense.management.domain.model.PaymentProvider
 import java.time.LocalDate
 
@@ -103,7 +104,7 @@ class RestoreDataUseCase(
         val pagoFlexPlans = if (backupData.amexStatements == null) {
             restoredPlans
         } else {
-            val paidByPlan = scheduledPayments.filter { it.status == "PAID" }.groupingBy { it.planId }.eachCount()
+            val paidByPlan = scheduledPayments.filter { it.status == InstallmentStatus.PAID }.groupingBy { it.planId }.eachCount()
             restoredPlans.map { it.copy(paidCount = paidByPlan[it.id] ?: 0) }
         }
         pagoFlexPlans.forEach { repository.insertAmexPagoFlexPlan(it) }
@@ -131,7 +132,7 @@ class RestoreDataUseCase(
      * addebito, quindi conta come pagata prima.
      */
     private fun AmexPagoFlexScheduledPaymentEntity.settledIfDueBefore(today: LocalDate): AmexPagoFlexScheduledPaymentEntity =
-        if (status == "PENDING" && dueDate <= today.toString()) copy(status = "PAID") else this
+        if (status == InstallmentStatus.PENDING && dueDate <= today.toString()) copy(status = InstallmentStatus.PAID) else this
 
     /**
      * Gli addebiti dei cicli gia' liquidati tornano dal backup con il loro sourceRef, ma i cicli sono
