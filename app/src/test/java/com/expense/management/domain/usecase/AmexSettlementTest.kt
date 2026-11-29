@@ -65,6 +65,19 @@ class AmexSettlementTest {
     }
 
     @Test
+    fun theReminderTwoDaysBeforeAnnouncesSpendingPlusTheInstallmentOfTheMonth() = runBlocking {
+        today = LocalDate.of(2025, 7, 8)
+
+        val charges = FindUpcomingChargesUseCase(repository) { today }()
+
+        // 300 di spese + 100 di rata PagoFlex di luglio: il televisore non si annuncia intero
+        assertEquals(
+            listOf(FindUpcomingChargesUseCase.UpcomingCharge("amex1:2025-06", "amex1", "Amex", 400.0, LocalDate.of(2025, 7, 10))),
+            charges,
+        )
+    }
+
+    @Test
     fun theCycleIsChargedOnceWithItsSpendingAndTheInstallmentOfTheMonth() = runBlocking {
         settleOn("2025-07-10")
 

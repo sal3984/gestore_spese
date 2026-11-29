@@ -179,6 +179,34 @@ class AtomicWritesTest {
         assertNull(repository.getPaymentMethodById("new1"))
     }
 
+    @Test
+    fun aFreeCardPaymentLeavesTheAccountAndRestoresTheLimitTogether() = runBlocking {
+        PayCardInstallmentUseCase(repository).payAmount(card, 150.0, today)
+
+        val rows = repository.getAllTransactionsList()
+        val outflow = rows.single { !it.isCreditCard }
+        val restore = rows.single { it.isCreditCard }
+        assertEquals(listOf<Any?>(TransactionType.EXPENSE, 150.0, "bank1", "2025-06-15"), listOf(outflow.type, outflow.amount, outflow.paymentMethodId, outflow.effectiveDate))
+        assertEquals(listOf<Any?>(TransactionType.INCOME, 150.0, "inst1", "${outflow.id}_restore"), listOf(restore.type, restore.amount, restore.paymentMethodId, restore.id))
+        assertEquals(outflow.groupId, restore.groupId)
+    }
+
+    @Test
+    fun aFreeCardPaymentThatFailsHalfwayWritesNothing() = runBlocking {
+        val failing = spyk(repository)
+        var inserts = 0
+        coEvery { failing.insertTransaction(any()) } answers {
+            inserts++
+            if (inserts == 2) throw IllegalStateException("disco pieno")
+            callOriginal()
+        }
+
+        assertTrue(runCatching { PayCardInstallmentUseCase(failing).payAmount(card, 150.0, today) }.isFailure)
+
+        assertEquals(2, inserts)
+        assertTrue(repository.getAllTransactionsList().isEmpty())
+    }
+
     /** Piano di 300 in 3 rate da 100 dal 15/05, le prime pagate dalle transazioni indicate. */
     private suspend fun plan(paid: List<String>, pending: Int) {
         repository.insertInstallmentPlan(

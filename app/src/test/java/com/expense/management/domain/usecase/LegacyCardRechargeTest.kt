@@ -97,6 +97,25 @@ class LegacyCardRechargeTest {
         assertEquals(82.8, openChargeFor("2026-12-15"), 0.001)
     }
 
+    @Test
+    fun theDailyRunReleasesOldRechargesBeforeCharging() = runBlocking {
+        assign.assignMissing()
+        repository.setTransactionBillingCycle("ric-nov", "card:2026-12", "2026-12-15")
+        today = LocalDate.of(2026, 12, 15)
+        val maintenance = RunDailyMaintenanceUseCase(
+            SyncInstallmentOutflowsUseCase(repository) { today },
+            CloseBillingCycleUseCase(repository) { today },
+            SettleBillingCycleUseCase(repository) { today },
+            AssignBillingCycleUseCase(repository) { today },
+        )
+
+        maintenance()
+
+        // Senza lo sgancio la ricarica abbatterebbe il ciclo (82,80 - 150 < 0) e Sky non verrebbe addebitata
+        assertEquals(82.8, repository.getAllTransactionsList().single { it.isCycleSettlement }.amount, 0.001)
+        assertNull(repository.getTransactionById("ric-nov")?.billingCycleId)
+    }
+
     private suspend fun openChargeFor(dueDate: String): Double =
         repository.unsettledCycleCharges(flowOf(LocalDate.of(9999, 12, 31))).first()
             .filter { it.dueDate.toString() == dueDate }.sumOf { it.amount }.coerceAtLeast(0.0)
