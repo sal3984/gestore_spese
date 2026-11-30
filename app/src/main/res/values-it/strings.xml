@@ -82,7 +82,7 @@
     <string name="balance_report">Bilancio Report</string>
     <!-- GESTIONE DATI -->
 
-    <string name="data_management_subtitle">Gestisci i tuoi dati, backup e esportazioni</string>
+    <string name="data_management_subtitle">Gestisci i tuoi dati, backup ed esportazioni</string>
     <string name="export_data_title">Salva un report delle spese</string>
 
     <!-- Report -->
@@ -434,7 +434,12 @@
     <string name="charge_reminder_title">Addebito %1$s in arrivo</string>
     <string name="charge_reminder_text">%1$s il %2$s dal conto collegato</string>
     <string name="charge_reminder_public_text">Un addebito carta è in arrivo</string>
-    <string name="security_settings_desc">Blocco dell\'app e promemoria degli addebiti carta.</string>
+    <string name="security_settings_desc">Blocco dell\'app e promemoria degli addebiti carta</string>
+    <string name="settings_general_subtitle">Valuta, formato data e tassi di cambio</string>
+    <string name="settings_theme_subtitle">Modalità chiara o scura e stile dei colori</string>
+    <string name="settings_payment_subtitle">Carte, conti e metodo predefinito</string>
+    <string name="settings_display_subtitle">Widget della dashboard e colonne CSV</string>
+    <string name="settings_about_subtitle">Versione e informazioni sull\'app</string>
     <string name="pagoflex_title">Piano rateale</string>
     <string name="amex_hybrid_label">Ibrida: saldo o rate</string>
 </resources>

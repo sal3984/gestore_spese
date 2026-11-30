@@ -189,24 +189,28 @@ private fun SettingsList(
         SettingsGroup {
             SettingsNavItem(
                 title = stringResource(R.string.general),
+                subtitle = stringResource(R.string.settings_general_subtitle),
                 icon = Icons.Default.Tune,
                 onClick = { onSectionSelected(SettingsSection.GENERAL) },
             )
             SettingsDivider()
             SettingsNavItem(
                 title = stringResource(R.string.theme),
+                subtitle = stringResource(R.string.settings_theme_subtitle),
                 icon = Icons.Default.Palette,
                 onClick = { onSectionSelected(SettingsSection.THEME) },
             )
             SettingsDivider()
             SettingsNavItem(
                 title = stringResource(R.string.payment_methods),
+                subtitle = stringResource(R.string.settings_payment_subtitle),
                 icon = Icons.Default.CreditCard,
                 onClick = { onSectionSelected(SettingsSection.PAYMENT) },
             )
             SettingsDivider()
             SettingsNavItem(
                 title = stringResource(R.string.display_widgets_csv),
+                subtitle = stringResource(R.string.settings_display_subtitle),
                 icon = Icons.Default.Dashboard,
                 onClick = { onSectionSelected(SettingsSection.DISPLAY) },
             )
@@ -235,6 +239,7 @@ private fun SettingsList(
         SettingsGroup {
             SettingsNavItem(
                 title = stringResource(R.string.about),
+                subtitle = stringResource(R.string.settings_about_subtitle),
                 icon = Icons.Default.Info,
                 onClick = { onSectionSelected(SettingsSection.ABOUT) },
             )
@@ -256,10 +261,13 @@ private fun SettingsGroup(content: @Composable () -> Unit) {
     }
 }
 
-/** Divisore tra due voci, rientrato fino al testo. */
+/** Divisore tra due voci: tenue e rientrato come il testo, cosi' separa senza tagliare la card. */
 @Composable
 private fun SettingsDivider() {
-    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 56.dp, end = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+    )
 }
 
 /**

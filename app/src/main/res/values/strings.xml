@@ -434,5 +434,10 @@
     <string name="charge_reminder_title">%1$s charge coming up</string>
     <string name="charge_reminder_text">%1$s on %2$s from the linked account</string>
     <string name="charge_reminder_public_text">A card charge is coming up</string>
-    <string name="security_settings_desc">App lock and card charge reminders.</string>
+    <string name="security_settings_desc">App lock and card charge reminders</string>
+    <string name="settings_general_subtitle">Currency, date format and exchange rates</string>
+    <string name="settings_theme_subtitle">Light or dark mode and color style</string>
+    <string name="settings_payment_subtitle">Cards, accounts and default method</string>
+    <string name="settings_display_subtitle">Dashboard widgets and CSV columns</string>
+    <string name="settings_about_subtitle">Version and app information</string>
 </resources>
