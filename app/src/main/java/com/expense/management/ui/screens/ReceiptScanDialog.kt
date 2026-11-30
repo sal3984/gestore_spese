@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.expense.management.R
 import com.expense.management.domain.model.ReceiptScanOutcome
 import com.expense.management.domain.model.ReceiptScanResult
+import com.expense.management.ui.format.formatMoney
+import androidx.compose.ui.text.intl.Locale as ComposeLocale
 
 @Composable
 fun ReceiptScanDialog(
@@ -48,7 +50,7 @@ fun ReceiptScanDialog(
                 if (result.amount != null) {
                     ScanResultRow(
                         label = stringResource(R.string.amount_converted_label, currencySymbol),
-                        value = String.format("%.2f %s", result.amount, currencySymbol),
+                        value = formatMoney(result.amount, currencySymbol, ComposeLocale.current.platformLocale),
                     )
                 }
                 if (result.description != null) {

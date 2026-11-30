@@ -65,10 +65,12 @@ import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.domain.model.ActiveCreditCard
 import com.expense.management.domain.model.PaymentProvider
+import com.expense.management.ui.format.formatMoney
 import com.expense.management.utils.DateUtils
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.text.intl.Locale as ComposeLocale
 
 @Composable
 fun TypeSelector(
@@ -653,7 +655,7 @@ fun InstallmentSection(
                     if (amount > 0 && uiState.installmentsCount > 0) {
                         val amountPerInstallment = amount / uiState.installmentsCount
                         Text(
-                            text = stringResource(R.string.calc_amount_per_installment, String.format(Locale.US, "%.2f %s", amountPerInstallment, currencySymbol)),
+                            text = stringResource(R.string.calc_amount_per_installment, formatMoney(amountPerInstallment, currencySymbol, ComposeLocale.current.platformLocale)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp, start = 4.dp),

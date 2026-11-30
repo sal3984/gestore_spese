@@ -16,6 +16,7 @@ import com.expense.management.R
 import com.expense.management.domain.repository.ReminderPreferences
 import com.expense.management.domain.usecase.FindUpcomingChargesUseCase
 import com.expense.management.domain.usecase.FindUpcomingChargesUseCase.UpcomingCharge
+import com.expense.management.ui.format.formatMoney
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -59,11 +60,7 @@ class ChargeReminderNotifier(private val context: Context, private val preferenc
         if (!canNotify()) return false
         ensureChannel()
         val date = charge.dueDate.format(DateTimeFormatter.ofPattern("dd/MM"))
-        val amount = if (preferences.isAmountHidden) {
-            "*****"
-        } else {
-            "${preferences.currencySymbol} ${String.format(Locale.getDefault(), "%.2f", charge.amount)}"
-        }
+        val amount = formatMoney(charge.amount, preferences.currencySymbol, Locale.getDefault(), preferences.isAmountHidden)
         val title = context.getString(R.string.charge_reminder_title, charge.cardName)
         // Sulla schermata di blocco solo che c'e' un addebito, senza carta ne' importo
         val publicVersion = NotificationCompat.Builder(context, CHANNEL_ID)

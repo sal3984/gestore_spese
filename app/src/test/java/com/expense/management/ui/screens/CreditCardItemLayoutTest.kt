@@ -49,7 +49,7 @@ class CreditCardItemLayoutTest {
             )
         }
         val charge = compose.onNodeWithText(context.getString(R.string.card_next_charge, "15/12", "€ 182,80")).getUnclippedBoundsInRoot()
-        val available = compose.onNodeWithText(context.getString(R.string.card_available, "€ 1317,20")).getUnclippedBoundsInRoot()
+        val available = compose.onNodeWithText(context.getString(R.string.card_available, "€ 1.317,20")).getUnclippedBoundsInRoot()
 
         assertTrue("disponibile sotto il prossimo addebito", available.top >= charge.bottom)
         // Una riga sola: non spezzato lettera per lettera

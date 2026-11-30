@@ -325,7 +325,7 @@
     <!-- Carta ibrida: piani rateali sui singoli acquisti -->
     <string name="amex_confirm">Confirm</string>
     <string name="amex_setup_plan_title">Set up installment plan</string>
-    <string name="amex_total_amount">Total amount: %1$s %2$s</string>
+    <string name="amex_total_amount">Total amount: %1$s</string>
     <string name="amex_installment_amount">Installment amount</string>
     <string name="amex_installment_count">Number of installments</string>
     <string name="amex_months_count">Number of months</string>
@@ -386,7 +386,7 @@
     <string name="plan_calculated_count">Installments: %1$d</string>
     <string name="save_plan">Save plan</string>
     <string name="pagoflex_subtitle">Split this transaction over several months</string>
-    <string name="amex_installment_per_month">≈ %1$s %2$s/month</string>
+    <string name="amex_installment_per_month">≈ %1$s/month</string>
     <string name="csv_col_date">Date</string>
     <string name="csv_col_description">Description</string>
     <string name="csv_col_amount_converted">Amount (converted)</string>

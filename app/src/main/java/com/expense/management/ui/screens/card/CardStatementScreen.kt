@@ -53,6 +53,7 @@ import com.expense.management.domain.model.StatementCycle
 import com.expense.management.domain.model.StatementEntry
 import com.expense.management.domain.model.StatementInstallment
 import com.expense.management.domain.model.StatementPagoFlexPlan
+import com.expense.management.ui.format.formatMoney
 import com.expense.management.ui.screens.amex.AmexInstallmentSetupDialog
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -412,5 +413,5 @@ private fun LocalDate.short(): String = format(shortDate)
 
 private class AmountFormat(val currencySymbol: String, private val locale: Locale, private val hidden: Boolean) {
     operator fun invoke(amount: Double): String =
-        if (hidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", amount)}"
+        formatMoney(amount, currencySymbol, locale, hidden)
 }

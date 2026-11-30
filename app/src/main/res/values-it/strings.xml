@@ -325,7 +325,7 @@
     <!-- Carta ibrida: piani rateali sui singoli acquisti -->
     <string name="amex_confirm">Conferma</string>
     <string name="amex_setup_plan_title">Imposta piano rateale</string>
-    <string name="amex_total_amount">Importo totale: %1$s %2$s</string>
+    <string name="amex_total_amount">Importo totale: %1$s</string>
     <string name="amex_installment_amount">Importo rata</string>
     <string name="amex_installment_count">Numero rate</string>
     <string name="amex_months_count">Numero di mesi</string>
@@ -386,7 +386,7 @@
     <string name="plan_calculated_count">Rate: %1$d</string>
     <string name="save_plan">Salva piano</string>
     <string name="pagoflex_subtitle">Rateizza questa transazione in più mesi</string>
-    <string name="amex_installment_per_month">≈ %1$s %2$s/mese</string>
+    <string name="amex_installment_per_month">≈ %1$s/mese</string>
     <string name="csv_col_date">Data</string>
     <string name="csv_col_description">Descrizione</string>
     <string name="csv_col_amount_converted">Importo (Convertito)</string>

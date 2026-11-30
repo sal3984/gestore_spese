@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.expense.management.ui.format.formatMoney
 import androidx.compose.ui.text.intl.Locale as ComposeLocale
 
 @Composable
@@ -44,11 +45,7 @@ fun ReportSummaryCard(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = if (isAmountHidden) {
-                    "$currencySymbol *****"
-                } else {
-                    "$currencySymbol ${String.format(locale, "%.2f", amount)}"
-                },
+                text = formatMoney(amount, currencySymbol, locale, isAmountHidden),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = contentColor,

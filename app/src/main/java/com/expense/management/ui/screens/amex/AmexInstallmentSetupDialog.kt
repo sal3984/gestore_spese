@@ -28,9 +28,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.expense.management.R
 import com.expense.management.domain.model.AmexInstallmentStrategy
+import com.expense.management.ui.format.formatMoney
 import com.expense.management.utils.parseAmountInput
 import kotlin.math.ceil
 import kotlin.math.round
+import androidx.compose.ui.text.intl.Locale as ComposeLocale
 
 @Composable
 fun AmexInstallmentSetupDialog(
@@ -53,6 +55,7 @@ fun AmexInstallmentSetupDialog(
         )
     }
 
+    val locale = ComposeLocale.current.platformLocale
     val parsedAmount = parseAmountInput(amountInput)
     val parsedDuration = durationInput.toIntOrNull()
 
@@ -65,7 +68,7 @@ fun AmexInstallmentSetupDialog(
         }
         Mode.FIXED_DURATION -> {
             parsedDuration?.takeIf { it > 0 }?.let {
-                stringResource(R.string.amex_installment_per_month, (totalAmount / it).roundTo2().toDisplayString(), currencySymbol)
+                stringResource(R.string.amex_installment_per_month, formatMoney((totalAmount / it).roundTo2(), currencySymbol, locale))
             } ?: ""
         }
     }
@@ -81,7 +84,7 @@ fun AmexInstallmentSetupDialog(
         text = {
             Column {
                 Text(
-                    stringResource(R.string.amex_total_amount, totalAmount.roundTo2().toDisplayString(), currencySymbol),
+                    stringResource(R.string.amex_total_amount, formatMoney(totalAmount.roundTo2(), currencySymbol, locale)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(16.dp))

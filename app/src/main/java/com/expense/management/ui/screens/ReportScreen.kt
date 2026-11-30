@@ -61,6 +61,7 @@ import com.expense.management.data.PaymentMethodEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.domain.model.ReportData
+import com.expense.management.ui.format.formatMoney
 import com.expense.management.ui.screens.report.CategoryTransactionsBottomSheetContent
 import com.expense.management.ui.screens.report.MonthSelector
 import com.expense.management.ui.screens.report.MonthlyBarChart
@@ -189,11 +190,7 @@ fun ReportScreen(
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                     )
                     Text(
-                        text = if (isAmountHidden) {
-                            "$currencySymbol *****"
-                        } else {
-                            "$currencySymbol ${String.format(locale, "%.2f", savings)}"
-                        },
+                        text = formatMoney(savings, currencySymbol, locale, isAmountHidden),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -427,7 +424,7 @@ fun ReportScreen(
                                             color = MaterialTheme.colorScheme.onSurface,
                                         )
                                         Text(
-                                            text = if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", summary.amount)}",
+                                            text = formatMoney(summary.amount, currencySymbol, locale, isAmountHidden),
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,

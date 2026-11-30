@@ -21,6 +21,7 @@ import com.expense.management.domain.model.StatementCycle
 import com.expense.management.domain.model.StatementEntry
 import com.expense.management.domain.model.StatementInstallment
 import com.expense.management.domain.model.StatementPagoFlexPlan
+import com.expense.management.ui.format.formatMoney
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -136,8 +137,8 @@ class CardStatementScreenTest {
         compose.onNodeWithText(edit).performClick()
 
         // 500 restanti su 5 rate: 100 al mese, con i decimali della lingua e non "100.0"
-        val perMonth = String.format(Locale.getDefault(), "%.2f", 100.0)
-        compose.onNodeWithText(context.getString(R.string.amex_installment_per_month, perMonth, "€")).assertIsDisplayed()
+        val perMonth = formatMoney(100.0, "€", Locale.getDefault())
+        compose.onNodeWithText(context.getString(R.string.amex_installment_per_month, perMonth)).assertIsDisplayed()
     }
 
     @Test

@@ -122,7 +122,7 @@ class ChargeReminderJobTest {
         job()
 
         assertEquals(
-            "***** il 15/06 dal conto collegato",
+            "€ ••••• il 15/06 dal conto collegato",
             notifications.allNotifications.single().extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString(),
         )
     }

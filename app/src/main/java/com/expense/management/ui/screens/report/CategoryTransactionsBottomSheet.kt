@@ -30,6 +30,7 @@ import com.expense.management.R
 import com.expense.management.data.PaymentMethodEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
+import com.expense.management.ui.format.formatMoney
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.text.intl.Locale as ComposeLocale
@@ -127,7 +128,7 @@ fun CategoryTransactionsBottomSheetContent(
                                 }
                             }
                             Text(
-                                text = if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", transaction.amount)}",
+                                text = formatMoney(transaction.amount, currencySymbol, locale, isAmountHidden),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = if (transaction.type == TransactionType.INCOME) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,

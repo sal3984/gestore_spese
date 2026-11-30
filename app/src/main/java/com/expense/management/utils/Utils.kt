@@ -52,13 +52,14 @@ import com.expense.management.data.PaymentMethodEntity
 import com.expense.management.data.RecurrenceType
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
+import com.expense.management.ui.format.formatMoney
 import java.io.File
 import java.io.FileOutputStream
-import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.abs
 
 // --- COMPONENTI UI CONDIVISI ---
 
@@ -271,11 +272,8 @@ fun TransactionItem(
 
             // Sezione Importo
             Column(horizontalAlignment = Alignment.End) {
-                val amountText = if (isAmountHidden) {
-                    "*** $currencySymbol**"
-                } else {
-                    "${if (isIncome) "+" else "-"} $currencySymbol${String.format(locale, "%.2f", transaction.amount)}"
-                }
+                val signedAmount = if (isIncome) abs(transaction.amount) else -abs(transaction.amount)
+                val amountText = formatMoney(signedAmount, currencySymbol, locale, isAmountHidden, signed = true)
 
                 Text(
                     text = amountText,
@@ -293,8 +291,6 @@ fun getLocalizedCategoryLabel(category: CategoryEntity): String =
     AndroidDefaultCategoryNames.NAMES[category.id]?.let { stringResource(it) } ?: category.label
 
 // --- Helpers ---
-
-fun formatMoney(amount: Double): String = NumberFormat.getCurrencyInstance(Locale.getDefault()).format(amount)
 
 fun getCategory(id: String, categories: List<CategoryEntity>): CategoryEntity {
     return categories.firstOrNull { it.id == id }

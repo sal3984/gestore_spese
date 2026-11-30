@@ -94,6 +94,7 @@ import com.expense.management.domain.model.BnplProjection
 import com.expense.management.domain.model.CreditCardSummary
 import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.DeleteType
+import com.expense.management.ui.format.formatMoney
 import com.expense.management.ui.model.TransactionToDelete
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.ui.theme.AppTheme
@@ -321,10 +322,10 @@ fun DashboardScreen(
                         val balanceDescription = if (isAmountHidden) {
                             stringResource(R.string.dashboard_account_balance_hidden_desc)
                         } else {
-                            stringResource(R.string.dashboard_account_balance_desc, "$currencySymbol ${String.format(locale, "%.2f", netBalance)}")
+                            stringResource(R.string.dashboard_account_balance_desc, formatMoney(netBalance, currencySymbol, locale))
                         }
                         Text(
-                            text = if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", netBalance)}",
+                            text = formatMoney(netBalance, currencySymbol, locale, isAmountHidden),
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onPrimary,
@@ -388,7 +389,7 @@ fun DashboardScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                             Text(
-                                                text = if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", totalIncome)}",
+                                                text = formatMoney(totalIncome, currencySymbol, locale, isAmountHidden),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.secondary,
@@ -405,7 +406,7 @@ fun DashboardScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                             Text(
-                                                text = if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", totalExpense)}",
+                                                text = formatMoney(totalExpense, currencySymbol, locale, isAmountHidden),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.error,
@@ -462,7 +463,7 @@ fun DashboardScreen(
                                     }
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", totalBnplDebt)}",
+                                        text = formatMoney(totalBnplDebt, currencySymbol, locale, isAmountHidden),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -801,7 +802,7 @@ fun DateHeader(
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             Text(
-                text = if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", dailyTotal)}",
+                text = formatMoney(dailyTotal, currencySymbol, locale, isAmountHidden),
                 style = MaterialTheme.typography.labelSmall,
                 color = totalColor,
                 fontWeight = FontWeight.Bold,
@@ -833,11 +834,11 @@ private fun CreditCardPaymentDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    stringResource(R.string.card_limit_value, "$currencySymbol ${String.format(locale, "%.2f", card.limit)}"),
+                    stringResource(R.string.card_limit_value, formatMoney(card.limit, currencySymbol, locale)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    stringResource(R.string.card_outstanding_value, "$currencySymbol ${if (isAmountHidden) "*****" else String.format(locale, "%.2f", outstanding)}"),
+                    stringResource(R.string.card_outstanding_value, formatMoney(outstanding, currencySymbol, locale, isAmountHidden)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -934,7 +935,7 @@ private fun CreditCardInstallmentPaymentDialog(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    stringResource(R.string.installment_amount_value, "$currencySymbol ${String.format(locale, "%.2f", installmentAmount)}"),
+                    stringResource(R.string.installment_amount_value, formatMoney(installmentAmount, currencySymbol, locale)),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
@@ -946,7 +947,7 @@ private fun CreditCardInstallmentPaymentDialog(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    stringResource(R.string.limit_restore_notice, "$currencySymbol ${String.format(locale, "%.2f", installmentAmount)}"),
+                    stringResource(R.string.limit_restore_notice, formatMoney(installmentAmount, currencySymbol, locale)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1112,13 +1113,13 @@ private fun InstallmentPlanSetupDialog(
                     if (count > 0) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            stringResource(R.string.installment_amount_value, "$currencySymbol ${String.format(locale, "%.2f", perInstallment)}"),
+                            stringResource(R.string.installment_amount_value, formatMoney(perInstallment, currencySymbol, locale)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (lastInstallment != perInstallment) {
                             Text(
-                                stringResource(R.string.last_installment_value, "$currencySymbol ${String.format(locale, "%.2f", lastInstallment)}"),
+                                stringResource(R.string.last_installment_value, formatMoney(lastInstallment, currencySymbol, locale)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1142,7 +1143,7 @@ private fun InstallmentPlanSetupDialog(
                         )
                         if (lastInstallment != perInstallment) {
                             Text(
-                                stringResource(R.string.last_installment_value, "$currencySymbol ${String.format(locale, "%.2f", lastInstallment)}"),
+                                stringResource(R.string.last_installment_value, formatMoney(lastInstallment, currencySymbol, locale)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

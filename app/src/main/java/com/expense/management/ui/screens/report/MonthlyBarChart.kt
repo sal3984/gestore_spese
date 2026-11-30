@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.expense.management.ui.format.formatMoney
 import java.time.YearMonth
 import java.time.format.TextStyle
 import androidx.compose.ui.text.intl.Locale as ComposeLocale
@@ -199,7 +200,7 @@ fun MonthlyBarChart(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Text(
-                                        text = if (isAmountHidden) "*****" else "${String.format(locale, "%.2f", tooltipBalance)} $currencySymbol",
+                                        text = formatMoney(tooltipBalance, currencySymbol, locale, isAmountHidden),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isPositive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,

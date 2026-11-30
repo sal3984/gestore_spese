@@ -42,6 +42,7 @@ import com.expense.management.domain.model.CreditCardSummary
 import com.expense.management.domain.model.CreditCardType
 import com.expense.management.domain.model.CycleCharge
 import com.expense.management.domain.model.InstallmentStatus
+import com.expense.management.ui.format.formatMoney
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -168,7 +169,7 @@ private fun UpcomingInstallmentsCard(payments: List<InstallmentScheduledPaymentE
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
-                        "$currencySymbol ${String.format(locale, "%.2f", payment.amount)}",
+                        formatMoney(payment.amount, currencySymbol, locale),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -200,7 +201,7 @@ fun CreditCardItem(
     nextCharge: CycleCharge? = null,
 ) {
     val formatAmount = { amount: Double ->
-        if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", amount)}"
+        formatMoney(amount, currencySymbol, locale, isAmountHidden)
     }
     Card(
         colors = CardDefaults.cardColors(
@@ -255,7 +256,7 @@ fun CreditCardItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", totalUtilized)}",
+                    text = formatMoney(totalUtilized, currencySymbol, locale, isAmountHidden),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -267,7 +268,7 @@ fun CreditCardItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = if (isAmountHidden) "$currencySymbol *****" else "$currencySymbol ${String.format(locale, "%.2f", totalRepaid)}",
+                    text = formatMoney(totalRepaid, currencySymbol, locale, isAmountHidden),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.secondary,
@@ -313,13 +314,13 @@ fun CreditCardItem(
                         stringResource(R.string.spent_label)
                     }
                     Text(
-                        text = if (isAmountHidden) "$remainingLabel $currencySymbol *****" else "$remainingLabel $currencySymbol ${String.format(locale, "%.2f", spent)}",
+                        text = "$remainingLabel ${formatMoney(spent, currencySymbol, locale, isAmountHidden)}",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        "${stringResource(R.string.limit_label)} $currencySymbol ${String.format(locale, "%.2f", limit)}",
+                        "${stringResource(R.string.limit_label)} ${formatMoney(limit, currencySymbol, locale)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
