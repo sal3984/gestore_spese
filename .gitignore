@@ -24,3 +24,5 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+/.serena/.gitignore
+/.serena/project.yml
