@@ -138,7 +138,6 @@ fun AppNavHost(
                 transactions = allTransactions,
                 categories = allCategories,
                 currencySymbol = currentCurrency,
-                dateFormat = currentDateFormat,
                 earliestMonth = earliestMonth,
                 currentDashboardMonth = currentDashboardMonth,
                 onMonthChange = viewModel::updateDashboardMonth,

@@ -44,7 +44,6 @@ class DashboardCardPagerTest {
                 transactions = emptyList(),
                 categories = emptyList(),
                 currencySymbol = "€",
-                dateFormat = "dd/MM/yyyy",
                 earliestMonth = YearMonth.now(),
                 currentDashboardMonth = YearMonth.now(),
                 onMonthChange = {},

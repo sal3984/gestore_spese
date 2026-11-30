@@ -86,7 +86,6 @@ class DashboardDeleteInstallmentTest {
                 dashboardFilteredTransactions = listOf(installment),
                 categories = listOf(CategoryEntity("food", "Cibo", "x", TransactionType.EXPENSE)),
                 currencySymbol = "€",
-                dateFormat = "dd/MM/yyyy",
                 earliestMonth = YearMonth.now(),
                 currentDashboardMonth = YearMonth.now(),
                 onMonthChange = {},

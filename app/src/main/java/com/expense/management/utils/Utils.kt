@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -55,8 +55,6 @@ import com.expense.management.data.TransactionType
 import com.expense.management.ui.format.formatMoney
 import java.io.File
 import java.io.FileOutputStream
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
@@ -70,7 +68,6 @@ fun TransactionItem(
     transaction: TransactionEntity,
     categories: List<CategoryEntity>,
     currencySymbol: String,
-    dateFormat: String,
     isAmountHidden: Boolean,
     onDelete: (String) -> Unit,
     onEdit: (String, Boolean) -> Unit,
@@ -84,15 +81,6 @@ fun TransactionItem(
     val isIncome = transaction.type == TransactionType.INCOME
 
     val amountColor = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-
-    val formattedDate = remember(transaction.date, dateFormat) {
-        try {
-            LocalDate.parse(transaction.date, DateTimeFormatter.ISO_LOCAL_DATE)
-                .format(DateTimeFormatter.ofPattern(dateFormat))
-        } catch (e: Exception) {
-            transaction.date
-        }
-    }
 
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -123,7 +111,6 @@ fun TransactionItem(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
             .then(
                 if (sharedTransitionScope != null && animatedVisibilityScope != null) {
                     with(sharedTransitionScope) {
@@ -137,9 +124,9 @@ fun TransactionItem(
                 },
             )
             .clickable { onEdit(transaction.id, transaction.isCreditCard) },
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        // Unico contenitore della riga: piatto, lo swipe della lista lo ritaglia con lo stesso raggio
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Row(
             modifier = Modifier
@@ -190,39 +177,22 @@ fun TransactionItem(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            categoryLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
 
                     val paymentMethodName = remember(transaction.paymentMethodId, allPaymentMethods) {
                         transaction.paymentMethodId?.let { id ->
                             allPaymentMethods.find { it.id == id }?.name
                         }
                     }
-                    if (paymentMethodName != null) {
-                        Text(
-                            paymentMethodName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-
+                    // La data c'e' gia' nell'intestazione del giorno
                     Text(
-                        formattedDate,
+                        listOfNotNull(categoryLabel, paymentMethodName).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
 
                     if (transaction.isCreditCard && !isIncome) {
@@ -271,7 +241,7 @@ fun TransactionItem(
             }
 
             // Sezione Importo
-            Column(horizontalAlignment = Alignment.End) {
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 12.dp)) {
                 val signedAmount = if (isIncome) abs(transaction.amount) else -abs(transaction.amount)
                 val amountText = formatMoney(signedAmount, currencySymbol, locale, isAmountHidden, signed = true)
 

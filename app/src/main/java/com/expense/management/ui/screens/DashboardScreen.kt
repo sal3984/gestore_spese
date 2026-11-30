@@ -115,7 +115,6 @@ fun DashboardScreen(
     transactions: List<TransactionEntity>,
     categories: List<CategoryEntity>,
     currencySymbol: String,
-    dateFormat: String,
     earliestMonth: YearMonth,
     currentDashboardMonth: YearMonth,
     onMonthChange: (YearMonth) -> Unit,
@@ -727,26 +726,18 @@ fun DashboardScreen(
                                     }
                                 },
                                 content = {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                        shape = RoundedCornerShape(16.dp),
-                                        tonalElevation = 2.dp,
-                                        shadowElevation = 1.dp,
-                                    ) {
-                                        TransactionItem(
-                                            transaction = t,
-                                            categories = categories,
-                                            currencySymbol = currencySymbol,
-                                            dateFormat = dateFormat,
-                                            isAmountHidden = isAmountHidden,
-                                            onDelete = { /* Gestito da SwipeToDismissBox */ },
-                                            onEdit = onEdit,
-                                            locale = locale,
-                                            sharedTransitionScope = sharedTransitionScope,
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                            allPaymentMethods = allPaymentMethods,
-                                        )
-                                    }
+                                    TransactionItem(
+                                        transaction = t,
+                                        categories = categories,
+                                        currencySymbol = currencySymbol,
+                                        isAmountHidden = isAmountHidden,
+                                        onDelete = { /* Gestito da SwipeToDismissBox */ },
+                                        onEdit = onEdit,
+                                        locale = locale,
+                                        sharedTransitionScope = sharedTransitionScope,
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        allPaymentMethods = allPaymentMethods,
+                                    )
                                 },
                             )
                         }
@@ -1228,7 +1219,7 @@ private fun InstallmentPlanSetupDialog(
 @Composable
 private fun DashboardPreview() {
     AppTheme(appStyle = AppStyle.MATERIAL_YOU, darkTheme = false) {
-        DashboardScreen(transactions = emptyList(), categories = emptyList(), currencySymbol = "€", dateFormat = "dd/MM/yyyy", earliestMonth = java.time.YearMonth.now(), currentDashboardMonth = java.time.YearMonth.now(), onMonthChange = {}, onDelete = { _, _ -> }, onEdit = { _, _ -> }, isAmountHidden = false)
+        DashboardScreen(transactions = emptyList(), categories = emptyList(), currencySymbol = "€", earliestMonth = java.time.YearMonth.now(), currentDashboardMonth = java.time.YearMonth.now(), onMonthChange = {}, onDelete = { _, _ -> }, onEdit = { _, _ -> }, isAmountHidden = false)
     }
 }
 
@@ -1236,6 +1227,6 @@ private fun DashboardPreview() {
 @Composable
 private fun DashboardPreviewDark() {
     AppTheme(appStyle = AppStyle.MATERIAL_YOU, darkTheme = true) {
-        DashboardScreen(transactions = emptyList(), categories = emptyList(), currencySymbol = "€", dateFormat = "dd/MM/yyyy", earliestMonth = java.time.YearMonth.now(), currentDashboardMonth = java.time.YearMonth.now(), onMonthChange = {}, onDelete = { _, _ -> }, onEdit = { _, _ -> }, isAmountHidden = false)
+        DashboardScreen(transactions = emptyList(), categories = emptyList(), currencySymbol = "€", earliestMonth = java.time.YearMonth.now(), currentDashboardMonth = java.time.YearMonth.now(), onMonthChange = {}, onDelete = { _, _ -> }, onEdit = { _, _ -> }, isAmountHidden = false)
     }
 }
