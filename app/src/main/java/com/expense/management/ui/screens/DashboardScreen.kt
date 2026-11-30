@@ -19,10 +19,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -68,8 +68,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -345,7 +347,7 @@ fun DashboardScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .offset(y = (-40).dp)
+                            .overlapUp(40.dp)
                             .padding(horizontal = 16.dp),
                     ) {
                         if (showSummary) {
@@ -481,6 +483,7 @@ fun DashboardScreen(
                         // Card Carte di Credito
                         if (showCreditCards && creditCards.isNotEmpty()) {
                             val pagerState = rememberPagerState(pageCount = { creditCards.size })
+                            val pageHeights = rememberPagerPageHeights()
                             val cardPlans = remember(installmentPlans) {
                                 installmentPlans.groupBy { it.paymentMethodId }
                             }
@@ -491,12 +494,19 @@ fun DashboardScreen(
                                 state = pagerState,
                                 pageSpacing = 16.dp,
                                 contentPadding = PaddingValues(horizontal = if (creditCards.size > 1) 32.dp else 0.dp),
-                                modifier = Modifier.fillMaxWidth(),
+                                // Ritaglio: le pagine vicine piu' alte non sporgono sotto il pager
+                                modifier = Modifier.fillMaxWidth().followPageHeight(pagerState, pageHeights).clipToBounds(),
                                 // Pagine di altezza diversa (una carta a rate ha anche le rate future): tutte in alto
                                 verticalAlignment = Alignment.Top,
                             ) { page ->
                                 val card = creditCards[page]
                                 CreditCardPage(
+                                    // Misura naturale della pagina, anche quando il pager e' piu' basso durante lo swipe
+                                    modifier = Modifier
+                                        .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                                        .onSizeChanged { pageHeights.update(page, it.height) }
+                                        // Spazio per l'ombra della card, che il ritaglio altrimenti taglierebbe
+                                        .padding(bottom = 8.dp),
                                     card = card,
                                     summary = creditCardSummaries[card.id],
                                     plans = cardPlans[card.id].orEmpty(),

@@ -396,6 +396,11 @@
     <string name="csv_col_type">Tipo</string>
     <string name="csv_col_credit_card">Carta di Credito</string>
     <string name="csv_col_charge_date">Data Addebito</string>
+    <plurals name="upcoming_installments_more">
+        <item quantity="one">Mostra %d altra rata</item>
+        <item quantity="other">Mostra altre %d rate</item>
+    </plurals>
+    <string name="upcoming_installments_less">Mostra meno</string>
     <plurals name="bnpl_projection_installments">
         <item quantity="one">%1$s: %2$d rata</item>
         <item quantity="many">%1$s: %2$d rate</item>

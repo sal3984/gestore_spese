@@ -1,5 +1,6 @@
 package com.expense.management.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,12 +24,16 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -120,7 +125,7 @@ fun CreditCardPage(
             }
             val pendingPayments = scheduledByPlan[nextPlan.id].orEmpty().filter { it.status == InstallmentStatus.PENDING }
             if (pendingPayments.isNotEmpty()) {
-                UpcomingInstallmentsCard(pendingPayments, currencySymbol, locale)
+                UpcomingInstallmentsCard(pendingPayments, currencySymbol, isAmountHidden, locale)
             }
         }
     }
@@ -154,14 +159,29 @@ private fun PlanNeedsUpdateBanner(onUpdate: () -> Unit) {
     }
 }
 
-/** Rate ancora da pagare del piano, con data e importo. */
+/** Rate mostrate prima di "altre N": la pagina resta bassa anche con un piano lungo. */
+internal const val UPCOMING_INSTALLMENTS_PREVIEW = 3
+
+/** Rate ancora da pagare del piano, con data e importo: le prime [UPCOMING_INSTALLMENTS_PREVIEW], le altre a richiesta. */
 @Composable
-private fun UpcomingInstallmentsCard(payments: List<InstallmentScheduledPaymentEntity>, currencySymbol: String, locale: Locale) {
-    Card(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Column(Modifier.padding(12.dp)) {
+private fun UpcomingInstallmentsCard(
+    payments: List<InstallmentScheduledPaymentEntity>,
+    currencySymbol: String,
+    isAmountHidden: Boolean,
+    locale: Locale,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val hiddenCount = payments.size - UPCOMING_INSTALLMENTS_PREVIEW
+    val shown = if (expanded || hiddenCount <= 0) payments else payments.take(UPCOMING_INSTALLMENTS_PREVIEW)
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).animateContentSize(),
+    ) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = if (hiddenCount > 0) 0.dp else 12.dp)) {
             Text(stringResource(R.string.upcoming_installments), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            payments.forEach { payment ->
+            shown.forEach { payment ->
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     val dueDate = runCatching { LocalDate.parse(payment.dueDate, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
                     Text(
@@ -169,9 +189,20 @@ private fun UpcomingInstallmentsCard(payments: List<InstallmentScheduledPaymentE
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
-                        formatMoney(payment.amount, currencySymbol, locale),
+                        formatMoney(payment.amount, currencySymbol, locale, isAmountHidden),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            if (hiddenCount > 0) {
+                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.align(Alignment.End)) {
+                    Text(
+                        if (expanded) {
+                            stringResource(R.string.upcoming_installments_less)
+                        } else {
+                            pluralStringResource(R.plurals.upcoming_installments_more, hiddenCount, hiddenCount)
+                        },
                     )
                 }
             }

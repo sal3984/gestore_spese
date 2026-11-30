@@ -396,6 +396,11 @@
     <string name="csv_col_type">Type</string>
     <string name="csv_col_credit_card">Credit card</string>
     <string name="csv_col_charge_date">Charge date</string>
+    <plurals name="upcoming_installments_more">
+        <item quantity="one">Show %d more</item>
+        <item quantity="other">Show %d more</item>
+    </plurals>
+    <string name="upcoming_installments_less">Show less</string>
     <plurals name="bnpl_projection_installments">
         <item quantity="one">%1$s: %2$d installment</item>
         <item quantity="other">%1$s: %2$d installments</item>
