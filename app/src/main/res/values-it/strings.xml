@@ -397,6 +397,7 @@
     <string name="csv_col_charge_date">Data Addebito</string>
     <plurals name="upcoming_installments_more">
         <item quantity="one">Mostra %d altra rata</item>
+        <item quantity="many">Mostra altre %d rate</item>
         <item quantity="other">Mostra altre %d rate</item>
     </plurals>
     <string name="upcoming_installments_less">Mostra meno</string>
