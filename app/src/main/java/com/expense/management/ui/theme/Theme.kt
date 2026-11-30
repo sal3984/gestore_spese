@@ -11,6 +11,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -205,7 +206,7 @@ internal fun staticColorScheme(style: AppStyle, dark: Boolean): ColorScheme = wh
     AppStyle.NORDIC -> if (dark) NordicDarkScheme else NordicLightScheme
     AppStyle.CYBERPUNK -> if (dark) CyberpunkDarkScheme else CyberpunkLightScheme
     AppStyle.CORPORATE -> if (dark) CorporateDarkScheme else CorporateLightScheme
-}
+}.withTonalContainers(dark)
 
 @Composable
 fun AppTheme(
@@ -214,7 +215,8 @@ fun AppTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val colorScheme =
+    // Calcolato solo quando cambiano stile o modalita': gli stili fissi ricavano i container a ogni chiamata
+    val colorScheme = remember(appStyle, darkTheme, context) {
         when (appStyle) {
             AppStyle.MATERIAL_YOU -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -225,6 +227,7 @@ fun AppTheme(
             }
             else -> staticColorScheme(appStyle, darkTheme)
         }
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
