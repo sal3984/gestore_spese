@@ -90,13 +90,16 @@ val NordicOnSurfaceDark = Color(0xFFECEFF4)
 val NordicSurfaceVariantDark = Color(0xFF434C5E)
 val NordicOnSurfaceVariantDark = Color(0xFFD8DEE9)
 val NordicOutlineDark = Color(0xFF4C566A)
-val NordicErrorDark = Color(0xFFBF616A)
+
+// Piu' chiaro del Nord11 (#BF616A): gli importi in uscita sulla superficie scura passano da 2,5:1 a 3,9:1
+val NordicErrorDark = Color(0xFFE08A92)
 val NordicOnErrorDark = Color(0xFF2E3440)
 
 // ------------------------------------------------------------------
 // Cyberpunk
 // ------------------------------------------------------------------
-val CyberPrimaryLight = Color(0xFF00BFA5)
+// Teal piu' scuro di #00BFA5: le entrate sul bianco passano da 2,3:1 a 4,3:1, il nero sopra resta 4,9:1
+val CyberPrimaryLight = Color(0xFF00897B)
 val CyberOnPrimaryLight = Color(0xFF000000)
 val CyberPrimaryContainerLight = Color(0xFFE0F7FA)
 val CyberOnPrimaryContainerLight = Color(0xFF004D40)

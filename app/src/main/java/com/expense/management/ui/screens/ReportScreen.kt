@@ -68,6 +68,7 @@ import com.expense.management.ui.screens.report.MonthlyBarChart
 import com.expense.management.ui.screens.report.ReportSummaryCard
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.ui.theme.AppTheme
+import com.expense.management.ui.theme.flowColors
 import com.expense.management.ui.theme.reportHeaderColors
 import java.time.LocalDate
 import java.time.YearMonth
@@ -275,8 +276,8 @@ fun ReportScreen(
                 amount = totalIncome,
                 currencySymbol = currencySymbol,
                 isAmountHidden = isAmountHidden,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                containerColor = flowColors().incomeContainer,
+                contentColor = flowColors().onIncomeContainer,
                 modifier = Modifier.weight(1f),
             )
             ReportSummaryCard(
@@ -284,8 +285,8 @@ fun ReportScreen(
                 amount = totalExpense,
                 currencySymbol = currencySymbol,
                 isAmountHidden = isAmountHidden,
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                containerColor = flowColors().expenseContainer,
+                contentColor = flowColors().onExpenseContainer,
                 modifier = Modifier.weight(1f),
             )
         }

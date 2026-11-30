@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.expense.management.ui.format.formatMoney
+import com.expense.management.ui.theme.flowColors
 import java.time.YearMonth
 import java.time.format.TextStyle
 import androidx.compose.ui.text.intl.Locale as ComposeLocale
@@ -102,9 +103,9 @@ fun MonthlyBarChart(
                                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                                         .background(
                                             if (isSelected) {
-                                                MaterialTheme.colorScheme.primary
+                                                flowColors().income
                                             } else {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                                                flowColors().income.copy(alpha = 0.4f)
                                             },
                                         ),
                                 )
@@ -132,9 +133,9 @@ fun MonthlyBarChart(
                                         .clip(RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
                                         .background(
                                             if (isSelected) {
-                                                MaterialTheme.colorScheme.error
+                                                flowColors().expense
                                             } else {
-                                                MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+                                                flowColors().expense.copy(alpha = 0.4f)
                                             },
                                         ),
                                 )
@@ -203,7 +204,7 @@ fun MonthlyBarChart(
                                         text = formatMoney(tooltipBalance, currencySymbol, locale, isAmountHidden),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isPositive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                        color = if (isPositive) flowColors().income else flowColors().expense,
                                     )
                                 }
                             }

@@ -101,6 +101,7 @@ import com.expense.management.ui.model.TransactionToDelete
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.ui.theme.AppTheme
 import com.expense.management.ui.theme.dashboardHeaderColors
+import com.expense.management.ui.theme.flowColors
 import com.expense.management.utils.TransactionItem
 import java.time.Instant
 import java.time.LocalDate
@@ -371,13 +372,13 @@ fun DashboardScreen(
                                             modifier = Modifier
                                                 .size(40.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                                                .background(flowColors().incomeContainer),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Icon(
                                                 Icons.Default.ArrowUpward,
                                                 stringResource(R.string.income),
-                                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                tint = flowColors().onIncomeContainer,
                                                 modifier = Modifier.size(24.dp),
                                             )
                                         }
@@ -392,7 +393,7 @@ fun DashboardScreen(
                                                 text = formatMoney(totalIncome, currencySymbol, locale, isAmountHidden),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.secondary,
+                                                color = flowColors().income,
                                             )
                                         }
                                     }
@@ -409,7 +410,7 @@ fun DashboardScreen(
                                                 text = formatMoney(totalExpense, currencySymbol, locale, isAmountHidden),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.error,
+                                                color = flowColors().expense,
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(16.dp))
@@ -417,13 +418,13 @@ fun DashboardScreen(
                                             modifier = Modifier
                                                 .size(40.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.errorContainer),
+                                                .background(flowColors().expenseContainer),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Icon(
                                                 Icons.Default.ArrowDownward,
                                                 stringResource(R.string.expenses),
-                                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                                tint = flowColors().onExpenseContainer,
                                                 modifier = Modifier.size(24.dp),
                                             )
                                         }
@@ -781,11 +782,7 @@ fun DateHeader(
         else -> date.format(DateTimeFormatter.ofPattern("dd MMMM", locale))
     }
 
-    val totalColor = when {
-        dailyTotal > 0 -> MaterialTheme.colorScheme.secondary
-        dailyTotal < 0 -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurface
-    }
+    val totalColor = flowColors().forAmount(dailyTotal, neutral = MaterialTheme.colorScheme.onSurface)
 
     Surface(
         color = MaterialTheme.colorScheme.background,

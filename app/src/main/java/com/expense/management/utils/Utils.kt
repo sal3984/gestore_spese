@@ -53,6 +53,7 @@ import com.expense.management.data.RecurrenceType
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.ui.format.formatMoney
+import com.expense.management.ui.theme.flowColors
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -80,7 +81,8 @@ fun TransactionItem(
     val categoryLabel = getLocalizedCategoryLabel(category)
     val isIncome = transaction.type == TransactionType.INCOME
 
-    val amountColor = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val flow = flowColors()
+    val amountColor = if (isIncome) flow.income else flow.expense
 
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -146,7 +148,7 @@ fun TransactionItem(
                         .clip(CircleShape)
                         .background(
                             if (isIncome) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                flow.incomeContainer
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerHighest
                             },

@@ -31,6 +31,7 @@ import com.expense.management.data.PaymentMethodEntity
 import com.expense.management.data.TransactionEntity
 import com.expense.management.data.TransactionType
 import com.expense.management.ui.format.formatMoney
+import com.expense.management.ui.theme.flowColors
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.text.intl.Locale as ComposeLocale
@@ -131,7 +132,7 @@ fun CategoryTransactionsBottomSheetContent(
                                 text = formatMoney(transaction.amount, currencySymbol, locale, isAmountHidden),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = if (transaction.type == TransactionType.INCOME) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                color = if (transaction.type == TransactionType.INCOME) flowColors().income else flowColors().expense,
                             )
                         }
                     }
