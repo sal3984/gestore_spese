@@ -66,6 +66,7 @@ import com.expense.management.ui.screens.report.CategoryTransactionsBottomSheetC
 import com.expense.management.ui.screens.report.MonthSelector
 import com.expense.management.ui.screens.report.MonthlyBarChart
 import com.expense.management.ui.screens.report.ReportSummaryCard
+import com.expense.management.ui.screens.report.reportRangeLabel
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.ui.theme.AppTheme
 import com.expense.management.ui.theme.flowColors
@@ -73,12 +74,7 @@ import com.expense.management.ui.theme.reportHeaderColors
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import androidx.compose.ui.text.intl.Locale as ComposeLocale
-
-private fun String.capitalizeFirstLetter(locale: java.util.Locale = Locale.getDefault()): String {
-    return replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
-}
 
 private val formatterCache = java.util.concurrent.ConcurrentHashMap<String, DateTimeFormatter>()
 
@@ -179,7 +175,7 @@ fun ReportScreen(
                 .padding(24.dp),
         ) {
             Text(
-                stringResource(R.string.report_year, reportEndMonth.year),
+                reportRangeLabel(reportStartMonth, reportEndMonth, locale),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = header.content,
@@ -335,15 +331,7 @@ fun ReportScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        val fullMonthFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMMM yyyy", locale) }
-        val shortMonthFormatter = remember(locale) { DateTimeFormatter.ofPattern("MMM yyyy", locale) }
-        val rangeLabel = if (reportStartMonth == reportEndMonth) {
-            reportStartMonth.format(fullMonthFormatter).capitalizeFirstLetter(locale)
-        } else {
-            val start = reportStartMonth.format(shortMonthFormatter).capitalizeFirstLetter(locale)
-            val end = reportEndMonth.format(shortMonthFormatter).capitalizeFirstLetter(locale)
-            "$start - $end"
-        }
+        val rangeLabel = reportRangeLabel(reportStartMonth, reportEndMonth, locale)
 
         Text(
             stringResource(R.string.category_detail_current_month, rangeLabel),
@@ -404,7 +392,7 @@ fun ReportScreen(
                                     modifier = Modifier
                                         .size(44.dp)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(

@@ -86,7 +86,6 @@
     <string name="export_data_title">Salva un report delle spese</string>
 
     <!-- Report -->
-    <string name="report_year">Report %1$d</string>
     <string name="total_savings">Risparmio Totale</string>
     <string name="category_detail_current_month">Dettaglio Categorie (%1$s)</string>
 
