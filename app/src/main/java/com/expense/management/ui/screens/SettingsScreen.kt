@@ -16,19 +16,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +38,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -183,148 +186,57 @@ private fun SettingsList(
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column {
-                settingsSectionHeader(
-                    title = stringResource(R.string.general),
-                    icon = Icons.Default.AttachMoney,
-                    onClick = { onSectionSelected(SettingsSection.GENERAL) },
-                )
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                settingsSectionHeader(
-                    title = stringResource(R.string.theme),
-                    icon = Icons.Default.BrightnessMedium,
-                    onClick = { onSectionSelected(SettingsSection.THEME) },
-                )
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                settingsSectionHeader(
-                    title = stringResource(R.string.payment_methods),
-                    icon = Icons.Default.CreditCard,
-                    onClick = { onSectionSelected(SettingsSection.PAYMENT) },
-                )
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                settingsSectionHeader(
-                    title = stringResource(R.string.display_widgets_csv),
-                    icon = Icons.Default.Description,
-                    onClick = { onSectionSelected(SettingsSection.DISPLAY) },
-                )
-            }
+        SettingsGroup {
+            SettingsNavItem(
+                title = stringResource(R.string.general),
+                icon = Icons.Default.Tune,
+                onClick = { onSectionSelected(SettingsSection.GENERAL) },
+            )
+            SettingsDivider()
+            SettingsNavItem(
+                title = stringResource(R.string.theme),
+                icon = Icons.Default.Palette,
+                onClick = { onSectionSelected(SettingsSection.THEME) },
+            )
+            SettingsDivider()
+            SettingsNavItem(
+                title = stringResource(R.string.payment_methods),
+                icon = Icons.Default.CreditCard,
+                onClick = { onSectionSelected(SettingsSection.PAYMENT) },
+            )
+            SettingsDivider()
+            SettingsNavItem(
+                title = stringResource(R.string.display_widgets_csv),
+                icon = Icons.Default.Dashboard,
+                onClick = { onSectionSelected(SettingsSection.DISPLAY) },
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            stringResource(R.string.data_management),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            stringResource(R.string.data_management_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    leadingContent = {
-                        Icon(
-                            Icons.Default.Backup,
-                            contentDescription = stringResource(R.string.data_management),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    },
-                    trailingContent = {
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.more),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    modifier = Modifier.clickable { onNavigateToDataManagement() },
-                )
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            stringResource(R.string.security_usability),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            stringResource(R.string.security_settings_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    leadingContent = {
-                        Icon(
-                            Icons.Default.Security,
-                            contentDescription = stringResource(R.string.security_usability),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    },
-                    trailingContent = {
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.more),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    modifier = Modifier.clickable { onNavigateToSecurity() },
-                )
-            }
+        SettingsGroup {
+            SettingsNavItem(
+                title = stringResource(R.string.data_management),
+                subtitle = stringResource(R.string.data_management_subtitle),
+                icon = Icons.Default.Backup,
+                onClick = onNavigateToDataManagement,
+            )
+            SettingsDivider()
+            SettingsNavItem(
+                title = stringResource(R.string.security_usability),
+                subtitle = stringResource(R.string.security_settings_desc),
+                icon = Icons.Default.Security,
+                onClick = onNavigateToSecurity,
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            ListItem(
-                headlineContent = {
-                    Text(
-                        stringResource(R.string.about),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                leadingContent = {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = stringResource(R.string.about),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                },
-                trailingContent = {
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = stringResource(R.string.more),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                modifier = Modifier.clickable { onSectionSelected(SettingsSection.ABOUT) },
+        SettingsGroup {
+            SettingsNavItem(
+                title = stringResource(R.string.about),
+                icon = Icons.Default.Info,
+                onClick = { onSectionSelected(SettingsSection.ABOUT) },
             )
         }
 
@@ -332,36 +244,54 @@ private fun SettingsList(
     }
 }
 
+/** Gruppo di voci su una card. */
 @Composable
-private fun settingsSectionHeader(
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column { content() }
+    }
+}
+
+/** Divisore tra due voci, rientrato fino al testo. */
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+}
+
+/**
+ * Unica forma di voce delle Impostazioni: icona nel colore del tema, titolo, sottotitolo facoltativo e freccia.
+ * Icona e freccia sono decorative: TalkBack legge solo i testi, una volta.
+ */
+@Composable
+internal fun SettingsNavItem(
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     onClick: () -> Unit,
+    subtitle: String? = null,
 ) {
     ListItem(
         headlineContent = {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        },
+        supportingContent = subtitle?.let {
+            { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         },
         leadingContent = {
-            Icon(
-                icon,
-                contentDescription = title,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
         },
         trailingContent = {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.more),
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        modifier = Modifier.clickable { onClick() },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(onClick = onClick),
     )
 }
 

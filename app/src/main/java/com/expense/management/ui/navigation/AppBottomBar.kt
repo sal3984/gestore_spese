@@ -1,9 +1,9 @@
 package com.expense.management.ui.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -22,7 +22,7 @@ fun AppBottomBar(
 ) {
     NavigationBar(tonalElevation = 8.dp) {
         NavigationBarItem(
-            icon = { Icon(Icons.Default.DateRange, contentDescription = stringResource(R.string.dashboard)) },
+            icon = { Icon(Icons.Default.Home, contentDescription = stringResource(R.string.dashboard)) },
             label = { Text(stringResource(R.string.dashboard)) },
             selected = currentRoute == "dashboard",
             onClick = {
@@ -30,7 +30,7 @@ fun AppBottomBar(
             },
         )
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Download, contentDescription = stringResource(R.string.report)) },
+            icon = { Icon(Icons.Default.BarChart, contentDescription = stringResource(R.string.report)) },
             label = { Text(stringResource(R.string.report)) },
             selected = currentRoute == "report",
             onClick = {

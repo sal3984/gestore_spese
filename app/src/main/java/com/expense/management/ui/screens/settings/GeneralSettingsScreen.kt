@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Refresh
@@ -100,14 +99,6 @@ fun GeneralSettingsScreen(
         currencies.forEach { symbol ->
             ListItem(
                 headlineContent = { Text(symbol, style = MaterialTheme.typography.bodyLarge) },
-                leadingContent = {
-                    Icon(
-                        Icons.Default.AttachMoney,
-                        contentDescription = symbol,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                },
                 trailingContent = {
                     RadioButton(
                         selected = symbol == currentCurrency,
