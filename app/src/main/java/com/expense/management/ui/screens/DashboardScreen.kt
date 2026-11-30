@@ -100,6 +100,7 @@ import com.expense.management.ui.format.formatMoney
 import com.expense.management.ui.model.TransactionToDelete
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.ui.theme.AppTheme
+import com.expense.management.ui.theme.dashboardHeaderColors
 import com.expense.management.utils.TransactionItem
 import java.time.Instant
 import java.time.LocalDate
@@ -257,15 +258,13 @@ fun DashboardScreen(
         item {
             Column {
                 // --- HEADER: Mese e Saldo Totale ---
+                val header = dashboardHeaderColors()
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
                             brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.primaryContainer,
-                                ),
+                                colors = listOf(header.top, header.bottom),
                             ),
                         )
                         .padding(bottom = 48.dp),
@@ -285,7 +284,7 @@ fun DashboardScreen(
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                 contentDescription = stringResource(R.string.previous_month),
-                                tint = MaterialTheme.colorScheme.onPrimary,
+                                tint = header.content,
                             )
                         }
 
@@ -293,7 +292,7 @@ fun DashboardScreen(
                             currentDashboardMonth.format(monthFormatter).replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() },
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = header.content,
                         )
 
                         IconButton(
@@ -303,7 +302,7 @@ fun DashboardScreen(
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = stringResource(R.string.next_month),
-                                tint = MaterialTheme.colorScheme.onPrimary,
+                                tint = header.content,
                             )
                         }
                     }
@@ -318,7 +317,7 @@ fun DashboardScreen(
                         Text(
                             stringResource(R.string.dashboard_account_balance),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
+                            color = header.content.copy(alpha = 0.9f),
                         )
                         val balanceDescription = if (isAmountHidden) {
                             stringResource(R.string.dashboard_account_balance_hidden_desc)
@@ -329,7 +328,7 @@ fun DashboardScreen(
                             text = formatMoney(netBalance, currencySymbol, locale, isAmountHidden),
                             style = MaterialTheme.typography.displayMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = header.accent,
                             modifier = Modifier.semantics {
                                 liveRegion = LiveRegionMode.Polite
                                 contentDescription = balanceDescription

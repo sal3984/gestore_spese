@@ -52,7 +52,8 @@ val MyOnErrorDark = Color(0xFF37000B)
 // ------------------------------------------------------------------
 // Nordic
 // ------------------------------------------------------------------
-val NordicPrimaryLight = Color(0xFF5E81AC)
+// Piu' scuro del Nord10 (#5E81AC): con il bianco sopra arriva a 5,6:1 invece di 4,0:1 (AA)
+val NordicPrimaryLight = Color(0xFF4C6A91)
 val NordicOnPrimaryLight = Color(0xFFFFFFFF)
 val NordicPrimaryContainerLight = Color(0xFFD8DEE9)
 val NordicOnPrimaryContainerLight = Color(0xFF2E3440)

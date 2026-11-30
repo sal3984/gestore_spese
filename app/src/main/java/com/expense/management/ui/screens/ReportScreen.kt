@@ -68,6 +68,7 @@ import com.expense.management.ui.screens.report.MonthlyBarChart
 import com.expense.management.ui.screens.report.ReportSummaryCard
 import com.expense.management.ui.theme.AppStyle
 import com.expense.management.ui.theme.AppTheme
+import com.expense.management.ui.theme.reportHeaderColors
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -169,17 +170,18 @@ fun ReportScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(scrollState),
     ) {
+        val header = reportHeaderColors()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primaryContainer)
+                .background(header.top)
                 .padding(24.dp),
         ) {
             Text(
                 stringResource(R.string.report_year, reportEndMonth.year),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = header.content,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -187,13 +189,13 @@ fun ReportScreen(
                     Text(
                         stringResource(R.string.total_savings),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                        color = header.content.copy(alpha = 0.7f),
                     )
                     Text(
                         text = formatMoney(savings, currencySymbol, locale, isAmountHidden),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = header.accent,
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
@@ -204,7 +206,7 @@ fun ReportScreen(
                         Icons.AutoMirrored.Filled.TrendingDown
                     },
                     contentDescription = stringResource(R.string.savings_trend),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = header.content,
                     modifier = Modifier.size(40.dp),
                 )
             }

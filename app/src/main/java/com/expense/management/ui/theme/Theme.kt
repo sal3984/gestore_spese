@@ -3,6 +3,7 @@ package com.expense.management.ui.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -198,6 +199,14 @@ private val CorporateDarkScheme =
         onError = CorpOnErrorDark,
     )
 
+/** Schema fisso di uno stile; per Material You e' il ripiego sotto Android 12 (senza colori dinamici). */
+internal fun staticColorScheme(style: AppStyle, dark: Boolean): ColorScheme = when (style) {
+    AppStyle.MATERIAL_YOU -> if (dark) MaterialYouDarkScheme else MaterialYouLightScheme
+    AppStyle.NORDIC -> if (dark) NordicDarkScheme else NordicLightScheme
+    AppStyle.CYBERPUNK -> if (dark) CyberpunkDarkScheme else CyberpunkLightScheme
+    AppStyle.CORPORATE -> if (dark) CorporateDarkScheme else CorporateLightScheme
+}
+
 @Composable
 fun AppTheme(
     appStyle: AppStyle = AppStyle.MATERIAL_YOU,
@@ -211,12 +220,10 @@ fun AppTheme(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
                 } else {
-                    if (darkTheme) MaterialYouDarkScheme else MaterialYouLightScheme
+                    staticColorScheme(appStyle, darkTheme)
                 }
             }
-            AppStyle.NORDIC -> if (darkTheme) NordicDarkScheme else NordicLightScheme
-            AppStyle.CYBERPUNK -> if (darkTheme) CyberpunkDarkScheme else CyberpunkLightScheme
-            AppStyle.CORPORATE -> if (darkTheme) CorporateDarkScheme else CorporateLightScheme
+            else -> staticColorScheme(appStyle, darkTheme)
         }
 
     val view = LocalView.current
