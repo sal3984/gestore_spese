@@ -254,7 +254,7 @@ fun BasicDetailsFields(
         AnimatedVisibility(visible = uiState.originalCurrency != currencySymbol) {
             Card(
                 modifier = Modifier.padding(top = 12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {

@@ -276,8 +276,8 @@ fun ReportScreen(
                 amount = totalIncome,
                 currencySymbol = currencySymbol,
                 isAmountHidden = isAmountHidden,
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                contentColor = MaterialTheme.colorScheme.primary,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.weight(1f),
             )
             ReportSummaryCard(
@@ -285,7 +285,7 @@ fun ReportScreen(
                 amount = totalExpense,
                 currencySymbol = currencySymbol,
                 isAmountHidden = isAmountHidden,
-                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )

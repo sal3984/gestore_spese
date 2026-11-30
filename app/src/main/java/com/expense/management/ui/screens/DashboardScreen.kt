@@ -438,7 +438,7 @@ fun DashboardScreen(
                             val totalBnplDebt = bnplProjections.sumOf { it.totalExpected }
                             Card(
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                 ),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
                                 shape = RoundedCornerShape(24.dp),
